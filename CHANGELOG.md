@@ -2,6 +2,12 @@
 
 All notable changes with sekoiaio concentrator will be documented in this file.
 
+## [2.7.7]
+
+- Enforce `DISK_SPACE` on every intake queue and on the forwarder monitoring queue (`queue.maxDiskSpace`):
+  - Fixes per-intake queues growing on disk without any limit until the host disk is full
+  - Each queue is capped at the full `DISK_SPACE` value, not a share of it, so a busy intake can still use all of it
+
 ## [2.7.6]
 
 - Support SGP1 region

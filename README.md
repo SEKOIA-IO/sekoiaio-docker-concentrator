@@ -96,7 +96,7 @@ environment:
     - REGION=FRA1
 ```
 * `MEMORY_MESSAGES=2000000` means queues are allowed to store up to 2,000,000 messages in memory. If we consider a message size is 1.2KB, then you will use 2,4GB of RAM memory (2000000 * 1.2KB = 2.4GB). Note that this value is distributed among the configured intakes. For example, if 10 intakes are configured, each queue will have a retention capacity of 200,000 messages.
-* `DISK_SPACE=180g` means that the total of all queues is allowed to store up to 180 gigabytes of messages on disk.
+* `DISK_SPACE=180g` means each intake queue is allowed to store up to 180 gigabytes of messages on disk. Unlike `MEMORY_MESSAGES`, this value is not divided among intakes: it applies to **each** configured intake, so the total disk usage can reach the number of intakes multiplied by `DISK_SPACE`. Make sure the disk holding `/var/spool/rsyslog` is sized accordingly.
 * `REGION=FRA1` is the region where to send the logs. Currently many options are available: `FRA1`, `FRA2`, `MCO1`, `USA1`, `UAE1`, `SGP1` or `OTHER` combined with the `ENDPOINT` variable to define a custom destination
 
 [Here](#prerequisites) you will find recommendations to set these variables based on the number of assets. You can also define your own values, which should be chosen according to your virtual machine's template.
