@@ -2,6 +2,10 @@
 
 All notable changes with sekoiaio concentrator will be documented in this file.
 
+## [2.7.8]
+
+- Update to Ubuntu 26.04 to pick up the rsyslog fix for outbound GnuTLS handshakes that can stall forwarding indefinitely.
+
 ## [2.7.6]
 
 - Support SGP1 region
