@@ -4,12 +4,9 @@ All notable changes with sekoiaio concentrator will be documented in this file.
 
 ## [2.7.10]
 
-- Enforce `DISK_SPACE` on every intake queue (`queue.maxDiskSpace`):
-  - Fixes per-intake queues growing on disk without any limit
-- Each intake queue now uses the full `MEMORY_MESSAGES` value as its default size instead of `MEMORY_MESSAGES` divided by the number of intakes:
-  - A busy intake no longer spills to disk early because of a small share of memory
-  - `MEMORY_MESSAGES` and `DISK_SPACE` now apply to each intake: size the RAM and disk of the host accordingly
-- Apply the same queue settings to the forwarder monitoring queue and the main queue
+- Enforce `DISK_SPACE` on every intake queue and on the forwarder monitoring queue (`queue.maxDiskSpace`):
+  - Fixes per-intake queues growing on disk without any limit until the host disk is full
+  - Each queue is capped at the full `DISK_SPACE` value, not a share of it, so a busy intake can still use all of it
 
 ## [2.7.9]
 
