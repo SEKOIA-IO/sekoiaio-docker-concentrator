@@ -64,7 +64,7 @@ for item in data.get("intakes", []):
         )
         exit(0)
 
-    item["default_queue_size"] = int(os.getenv("MEMORY_MESSAGES", 100000))
+    item["default_queue_size"] = round(int(os.getenv("MEMORY_MESSAGES", 100000)) / len(data.get("intakes")))
     item["endpoint"] = endpoint
 
     name_origin = item["name"]
