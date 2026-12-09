@@ -60,6 +60,22 @@ intakes:
   intake_key: INTAKE_KEY_FOR_TECHNO_3
 ```
 
+#### Select the output protocol per intake
+
+Set `relp_output: true` on an intake to forward its events using RELP over TLS on port 11514. Set `relp_output: false` to use syslog over TCP/TLS on port 10514, even when `RELP_OUTPUT` is enabled for the container. Intakes without this field follow the container's `RELP_OUTPUT` setting.
+
+Add the field to the existing intake in `intakes.yaml`:
+
+```yaml
+- name: SonicWall
+  protocol: tcp
+  port: 20516
+  intake_key: INTAKE_KEY_FOR_SONICWALL
+  relp_output: true
+```
+
+The `protocol` field still controls how the Forwarder receives events from the source. Forwarder monitoring entries keep their TCP/TLS output. Check that the selected destination port is reachable from the host, then restart the Forwarder with the existing spool mounted to apply the change.
+
 #### Debug 
 A debug variable is available in order to debug a specific intake, for example 
 

@@ -55,6 +55,8 @@ to_print = []
 to_print.append("These Intakes have been set up")
 to_print.append("-----------------------------")
 
+default_relp_output = bool(os.getenv("RELP_OUTPUT"))
+
 # Generate one file per intake
 for item in data.get("intakes", []):
     if not is_intake_key(item["intake_key"]):
@@ -73,6 +75,10 @@ for item in data.get("intakes", []):
         activate_monitoring(item)
         continue
 
+    item.setdefault("relp_output", default_relp_output)
+    if not isinstance(item["relp_output"], bool):
+        raise SystemExit(f"Intake {name_origin!r}: relp_output must be a YAML boolean")
+
     to_print.append("Intake name: " + str(name_origin))
     to_print.append("Protocol: " + str(item["protocol"]))
     to_print.append("Port: " + str(item["port"]))
@@ -81,9 +87,9 @@ for item in data.get("intakes", []):
     to_print.append("")
 
     if item["protocol"].lower() == "tls":
-        config = template_tls.render(item, env=os.environ)
+        config = template_tls.render(item)
     else:
-        config = template.render(item, env=os.environ)
+        config = template.render(item)
     filename = f"/etc/rsyslog.d/{i}_{item['name']}.conf"
     with open(filename, "w") as f:
         f.write(config)
