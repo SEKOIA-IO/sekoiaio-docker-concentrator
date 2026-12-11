@@ -323,3 +323,15 @@ docker build . -t sekoiaio-docker-concentrator:latest
 
 > [!IMPORTANT]
 > Be sure to adapt the `docker-compose.yml` accordingly and change `image: ghcr.io/sekoia-io/sekoiaio-docker-concentrator:x` by `image: sekoiaio-docker-concentrator:latest` if you use this method
+
+## Tests
+
+The tests run the image in Docker next to a fake Sekoia intake and syslog senders. They need Docker, OpenSSL and Python 3:
+
+```bash
+docker build -t sekoiaio-docker-concentrator:test .
+pip install -r tests/requirements.txt
+pytest
+```
+
+Set `CONCENTRATOR_IMAGE` to test another image, for example a published version. The tests also run on every pull request.
