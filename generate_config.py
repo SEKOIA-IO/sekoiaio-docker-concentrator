@@ -64,7 +64,7 @@ for item in data.get("intakes", []):
         print(
             f"ERROR: The Intake Key provided for Intake Name {item['name']} is incorrect. Exiting..."
         )
-        exit(0)
+        exit(1)
 
     item["default_queue_size"] = round(int(os.getenv("MEMORY_MESSAGES", 100000)) / len(data.get("intakes")))
     item["endpoint"] = endpoint
