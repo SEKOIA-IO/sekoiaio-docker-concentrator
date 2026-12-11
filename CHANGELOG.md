@@ -9,6 +9,7 @@ All notable changes with sekoiaio concentrator will be documented in this file.
   - Each queue is capped at the full `DISK_SPACE` value, not a share of it, so a busy intake can still use all of it
 - Enable TCP keepalive on TCP and TLS inputs, so sessions left open by a sender that crashed or lost its network are closed after about 90 seconds instead of holding a file descriptor forever.
 - Raise the open-file limit to 65536 in the compose example (`ulimits.nofile`): Docker's default of 1024 is reached by a few dozen intakes.
+- Stop the container with an error when an intake key is invalid, instead of starting rsyslog without any output and restarting in a loop.
 
 ## [2.7.9]
 

@@ -5,7 +5,9 @@ from pathlib import Path
 
 import pytest
 
-from conftest import intake_key, render_config
+import yaml
+
+from conftest import docker, intake_key, render_config
 
 ALL_KINDS = [
     {"name": "tcp intake", "protocol": "tcp", "port": 20516, "intake_key": intake_key(1)},
@@ -82,10 +84,16 @@ def test_region_selects_the_endpoint(image, tmp_path, env, endpoint):
     assert f'target="{endpoint}"' in result.stdout
 
 
-@pytest.mark.xfail(strict=True, reason="generate_config.py exits 0 on an invalid intake key")
-def test_invalid_intake_key_fails_config_generation(image, tmp_path):
-    intakes = [{"name": "a", "protocol": "tcp", "port": 20516, "intake_key": "not-a-valid-key"}]
+def test_invalid_intake_key_stops_the_container(image, tmp_path):
+    intakes_file = tmp_path / "intakes.yaml"
+    intakes_file.write_text(yaml.safe_dump({"intakes": [
+        {"name": "a", "protocol": "tcp", "port": 20516, "intake_key": "not-a-valid-key"},
+    ]}))
+    intakes_file.chmod(0o644)
 
-    result = render_config(image, tmp_path, intakes, command="python3 generate_config.py")
+    result = docker("run", "--rm", "--network", "none", "-v", f"{intakes_file}:/intakes.yaml:ro", image,
+                    "sh", "-c", "echo rsyslog started", check=False)
 
-    assert result.returncode != 0
+    assert result.returncode == 1
+    assert "The Intake Key provided for Intake Name a is incorrect" in result.stdout
+    assert "rsyslog started" not in result.stdout
