@@ -1,0 +1,91 @@
+"""Configuration generated from intakes.yaml, checked without network."""
+
+import re
+from pathlib import Path
+
+import pytest
+
+from conftest import intake_key, render_config
+
+ALL_KINDS = [
+    {"name": "tcp intake", "protocol": "tcp", "port": 20516, "intake_key": intake_key(1)},
+    {"name": "udp intake", "protocol": "udp", "port": 20517, "intake_key": intake_key(2)},
+    {"name": "tls intake", "protocol": "tls", "port": 20518, "intake_key": intake_key(3)},
+    {"name": "relp intake", "protocol": "tcp", "port": 20519, "intake_key": intake_key(4), "relp_output": True},
+    {"name": "monitoring", "stats": True, "intake_key": intake_key(5)},
+]
+
+
+def copy_certs(certs: Path, tmp_path: Path) -> None:
+    for name in ("server.crt", "server.key"):
+        (tmp_path / name).write_bytes((certs / name).read_bytes())
+        (tmp_path / name).chmod(0o644)
+
+
+def test_every_intake_kind_produces_a_valid_rsyslog_configuration(image, certs, tmp_path):
+    copy_certs(certs, tmp_path)
+
+    result = render_config(image, tmp_path, ALL_KINDS, {"DISK_SPACE": "5g"}, validate=True)
+
+    assert result.returncode == 0, result.stdout + result.stderr
+    assert "End of config validation run" in result.stderr
+
+
+def test_generated_configuration(image, certs, tmp_path):
+    copy_certs(certs, tmp_path)
+
+    result = render_config(image, tmp_path, ALL_KINDS, {"DISK_SPACE": "5g", "MEMORY_MESSAGES": "5000"})
+
+    assert result.returncode == 0, result.stderr
+    config = result.stdout
+    # Dead input sessions are closed by TCP keepalive
+    assert re.search(r'load="imtcp"\s+KeepAlive="on"', config)
+    # Every intake queue and the monitoring queue are capped on disk
+    assert config.count('queue.maxDiskSpace="5g"') == 6  # main queue + 5 rulesets
+    # MEMORY_MESSAGES is split among the intakes
+    assert config.count('queue.size="1000"') == 5
+    # Outputs: RELP for the intake that asks for it, TCP+TLS for the others
+    assert config.count('type="omrelp"') == 1
+    assert 'target="relp.intake.sekoia.io"' in config
+    assert config.count('StreamDriverPermittedPeers="intake.sekoia.io"') == 4  # 3 intakes + monitoring
+    assert 'StreamDriver.Name="gtls"' in config  # TLS input
+
+
+def test_custom_queue_size(image, tmp_path):
+    intakes = [{"name": "a", "protocol": "tcp", "port": 20516, "intake_key": intake_key(1), "queue_size": 1234}]
+
+    result = render_config(image, tmp_path, intakes)
+
+    assert result.returncode == 0, result.stderr
+    assert 'queue.size="1234"' in result.stdout
+
+
+@pytest.mark.parametrize(
+    ("env", "endpoint"),
+    [
+        ({}, "intake.sekoia.io"),
+        ({"REGION": "FRA1"}, "intake.sekoia.io"),
+        ({"REGION": "FRA2"}, "intake.fra2.sekoia.io"),
+        ({"REGION": "MCO1"}, "intake.mco1.sekoia.io"),
+        ({"REGION": "UAE1"}, "intake.uae1.sekoia.io"),
+        ({"REGION": "USA1"}, "intake.usa1.sekoia.io"),
+        ({"REGION": "SGP1"}, "intake.sgp1.sekoia.io"),
+        ({"REGION": "OTHER", "ENDPOINT": "syslog.example.org"}, "syslog.example.org"),
+    ],
+)
+def test_region_selects_the_endpoint(image, tmp_path, env, endpoint):
+    intakes = [{"name": "a", "protocol": "tcp", "port": 20516, "intake_key": intake_key(1)}]
+
+    result = render_config(image, tmp_path, intakes, env)
+
+    assert result.returncode == 0, result.stderr
+    assert f'target="{endpoint}"' in result.stdout
+
+
+@pytest.mark.xfail(strict=True, reason="generate_config.py exits 0 on an invalid intake key")
+def test_invalid_intake_key_fails_config_generation(image, tmp_path):
+    intakes = [{"name": "a", "protocol": "tcp", "port": 20516, "intake_key": "not-a-valid-key"}]
+
+    result = render_config(image, tmp_path, intakes, command="python3 generate_config.py")
+
+    assert result.returncode != 0
