@@ -15,5 +15,10 @@ services:
     volumes:
       - ./intakes.yaml:/intakes.yaml
       - ./disk_queue:/var/spool/rsyslog
+    # Allow many open connections: each intake uses several file descriptors
+    ulimits:
+      nofile:
+        soft: 65536
+        hard: 65536
     restart: always
     pull_policy: always
