@@ -196,9 +196,15 @@ volumes:
 #### Additional options
 
 ```yaml
+ulimits:
+  nofile:
+    soft: 65536
+    hard: 65536
 restart: always
 pull_policy: always
 ```
+
+* `ulimits.nofile`: the maximum number of files and connections the concentrator can keep open. Docker's default soft limit is 1024, and each intake uses several of them (listener, sender sessions, outbound connection, queue files). Once the limit is reached, the concentrator can no longer reconnect to Sekoia and stops forwarding until it is restarted.
 
 * `restart: always`: this line indicates to restart the concentrator everytime it stops. That means if it crashes, if you restart Docker or if you restart the host, the concentrator will start automatically.
 * `pull_policy: always`: docker compose will always try to pull the image from the registry and check if a new version is available for the tag specified.
