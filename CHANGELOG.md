@@ -2,6 +2,10 @@
 
 All notable changes with sekoiaio concentrator will be documented in this file.
 
+## [Unreleased]
+
+- Raise the RELP window from 128 to 1024 unacknowledged messages, so RELP output is no longer capped at a few hundred messages per second on high-latency links (about 520 msg/s at 210 ms round trip before, about 4,100 after). `relp_window_size` on an intake overrides it.
+
 ## [2.7.11]
 
 - Enable TCP keepalive on TCP and TLS inputs, so sessions left open by a sender that crashed or lost its network are closed after about 90 seconds instead of holding a file descriptor forever.

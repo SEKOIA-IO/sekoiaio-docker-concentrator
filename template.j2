@@ -12,6 +12,7 @@ action(
     type="omrelp"
     target="{{ ('relp.' ~ endpoint) if endpoint.startswith("intake") else endpoint }}"
     tls="on"
+    windowSize="{{ relp_window_size }}"
     port="11514"
     tls.authmode="name"
     tls.permittedpeer="{{ ('relp.' ~ endpoint) if endpoint.startswith("intake") else endpoint }}"

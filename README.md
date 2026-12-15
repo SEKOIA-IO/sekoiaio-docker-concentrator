@@ -64,6 +64,8 @@ intakes:
 
 Set `relp_output: true` on an intake to forward its events using RELP over TLS on port 11514. Set `relp_output: false` to use syslog over TCP/TLS on port 10514, even when `RELP_OUTPUT` is enabled for the container. Intakes without this field follow the container's `RELP_OUTPUT` setting.
 
+RELP waits for the acknowledgment of its oldest messages once 1024 are in flight, so its throughput is at most about 1024 messages per round trip to Sekoia (about 4,000 messages per second at 200 ms). For a very busy intake on a high-latency link, raise it with `relp_window_size` on the intake.
+
 Add the field to the existing intake in `intakes.yaml`:
 
 ```yaml
