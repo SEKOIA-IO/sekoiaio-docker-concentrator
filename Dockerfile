@@ -1,3 +1,20 @@
+# librelp 1.12.0 blocks forever in the client TLS handshake when the server never
+# answers (rsyslog/librelp#400): rebuild Ubuntu's package with the fix proposed
+# upstream (rsyslog/librelp#401) until a fixed version reaches Ubuntu.
+FROM ubuntu:26.04 AS librelp
+RUN sed -i 's/^Types: deb$/Types: deb deb-src/' /etc/apt/sources.list.d/ubuntu.sources \
+ && apt-get update \
+ && apt-get install -y --no-install-recommends dpkg-dev devscripts fakeroot \
+ && apt-get build-dep -y librelp
+WORKDIR /build
+COPY librelp/client-tls-handshake-timeout.patch /build/
+RUN apt-get source librelp \
+ && cd librelp-*/ \
+ && patch -p1 < /build/client-tls-handshake-timeout.patch \
+ && DEBEMAIL=noreply@sekoia.io DEBFULLNAME="Sekoia.io" dch --local +sekoia "Bound the client TLS handshake by the connect timeout (rsyslog/librelp#400)." \
+ && EDITOR=true dpkg-source --commit . client-tls-handshake-timeout /build/client-tls-handshake-timeout.patch \
+ && DEB_BUILD_OPTIONS=nocheck dpkg-buildpackage -b -uc -us -j"$(nproc)"
+
 FROM ubuntu:26.04
 
 RUN apt-get update && apt-get install -y \
@@ -9,6 +26,9 @@ RUN apt-get update && apt-get install -y \
     python3-yaml \
     python3-jinja2 \
     wget
+
+COPY --from=librelp /build/librelp0_*.deb /tmp/
+RUN dpkg -i /tmp/librelp0_*.deb && apt-mark hold librelp0 && rm /tmp/librelp0_*.deb
 
 RUN wget -O /SEKOIA-IO-intake.pem https://app.sekoia.io/assets/files/SEKOIA-IO-intake.pem
 
