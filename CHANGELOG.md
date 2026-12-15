@@ -2,6 +2,10 @@
 
 All notable changes with sekoiaio concentrator will be documented in this file.
 
+## [Unreleased]
+
+- Give the RELP output an explicit CA bundle (`tls.cacert`, the system bundle): librelp 1.14 and later no longer fall back on the system CA store, and refuse every RELP connection without it.
+
 ## [2.7.10]
 
 - Enforce `DISK_SPACE` on every intake queue and on the forwarder monitoring queue (`queue.maxDiskSpace`):
