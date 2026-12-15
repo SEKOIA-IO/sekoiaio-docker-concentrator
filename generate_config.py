@@ -53,6 +53,9 @@ else:
 
 i = 1
 to_print = []
+to_print.append("Region: " + str(os.getenv("REGION")))
+to_print.append("Endpoint: " + str(endpoint))
+to_print.append("")
 to_print.append("These Intakes have been set up")
 to_print.append("-----------------------------")
 

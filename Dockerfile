@@ -12,9 +12,8 @@ RUN apt-get update && apt-get install -y \
 
 RUN wget -O /SEKOIA-IO-intake.pem https://app.sekoia.io/assets/files/SEKOIA-IO-intake.pem
 
-# Version shown at startup; the build workflow sets it to the image tag
-ARG CONCENTRATOR_VERSION=dev
-ENV CONCENTRATOR_VERSION=${CONCENTRATOR_VERSION}
+# Version shown at startup; the build workflow also reads it for the image tag
+COPY VERSION /VERSION
 
 # Setting default environement variables
 ENV DISK_SPACE=32g

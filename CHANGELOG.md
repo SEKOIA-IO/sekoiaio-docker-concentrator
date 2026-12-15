@@ -2,6 +2,10 @@
 
 All notable changes with sekoiaio concentrator will be documented in this file.
 
+## [Unreleased]
+
+- Print at startup the Forwarder version, the rsyslog version, the versions of the rsyslog, RELP and TLS packages, the open-file limit (soft and hard), the region and the endpoint. The version comes from the new `VERSION` file, which the release workflow also reads for the image tag, so the tag and the version the container reports cannot drift apart.
+
 ## [2.7.11]
 
 - Raise the RELP window from 128 to 1024 unacknowledged messages, so RELP output is no longer capped at a few hundred messages per second on high-latency links (about 520 msg/s at 210 ms round trip before, about 4,100 after). `relp_window_size` on an intake overrides it.
