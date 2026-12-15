@@ -39,4 +39,4 @@ jobs:
           CONCENTRATOR_VERSION=2.7.10
         tags: |
           ghcr.io/sekoia-io/sekoiaio-docker-concentrator:latest
-          ghcr.io/sekoia-io/sekoiaio-docker-concentrator:2.7.10
+          ghcr.io/sekoia-io/sekoiaio-docker-concentrator:2.7.11
