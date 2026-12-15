@@ -4,6 +4,7 @@ All notable changes with sekoiaio concentrator will be documented in this file.
 
 ## [Unreleased]
 
+- Rebuild librelp with a fix for the RELP output stall: the client TLS handshake is now bounded by the connect timeout, so a server that accepts the TCP connection and never answers no longer blocks the output forever (rsyslog/librelp#400). The patched package is rebuilt from the rsyslog project's latest librelp at each build.
 - **Breaking:** the image is built on the official rsyslog image (`rsyslog/rsyslog-minimal`, Ubuntu 24.04 with the rsyslog project's packages) instead of `ubuntu:26.04`. Each build upgrades rsyslog and librelp to the latest release of the project (rsyslog 8.2612.1 and librelp 2.0.0 today, instead of 8.2512.0 and 1.12.0).
 - Give the RELP output an explicit CA bundle (`tls.cacert`, the system bundle): librelp 1.14 and later no longer fall back on the system CA store, and refuse every RELP connection without it.
 
