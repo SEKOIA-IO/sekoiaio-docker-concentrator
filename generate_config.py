@@ -82,6 +82,9 @@ for item in data.get("intakes", []):
     # RELP waits for acknowledgments once this many messages are in flight: its throughput is at most
     # this many messages per round trip, so 128 (the librelp default) caps it at ~500 msg/s at 200 ms
     item.setdefault("relp_window_size", 1024)
+    # Each queue worker opens its own RELP session. rsyslog starts extra workers only while the queue
+    # holds a backlog and stops them once it is drained, so idle intakes keep a single session
+    item.setdefault("relp_sessions", 8)
 
     to_print.append("Intake name: " + str(name_origin))
     to_print.append("Protocol: " + str(item["protocol"]))
@@ -90,7 +93,7 @@ for item in data.get("intakes", []):
     to_print.append("Queue size: " + str(item["queue_size"]) if "queue_size" in item else "Queue size: " + str(item["default_queue_size"]))
     to_print.append("Disk space: " + str(os.getenv("DISK_SPACE", "32g")))
     if item["relp_output"]:
-        to_print.append(f"Output: RELP over TLS, window {item['relp_window_size']}")
+        to_print.append(f"Output: RELP over TLS, window {item['relp_window_size']}, up to {item['relp_sessions']} sessions")
     else:
         to_print.append("Output: syslog over TCP/TLS")
     to_print.append("")

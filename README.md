@@ -66,6 +66,8 @@ Set `relp_output: true` on an intake to forward its events using RELP over TLS o
 
 RELP waits for the acknowledgment of its oldest messages once 1024 are in flight, so its throughput is at most about 1024 messages per round trip to Sekoia (about 4,000 messages per second at 200 ms). For a very busy intake on a high-latency link, raise it with `relp_window_size` on the intake.
 
+During a burst, a RELP intake opens up to 8 sessions in parallel to drain its queue, and goes back to one session about a minute after the queue is empty. Set `relp_sessions` on the intake to change this maximum. Messages sent in parallel sessions may reach Sekoia out of order.
+
 Add the field to the existing intake in `intakes.yaml`:
 
 ```yaml
