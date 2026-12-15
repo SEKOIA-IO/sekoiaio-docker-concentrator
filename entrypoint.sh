@@ -1,6 +1,9 @@
 #! /bin/bash
 
 echo "Starting Entrypoint"
+echo "Sekoia.io Forwarder ${CONCENTRATOR_VERSION:-unknown}"
+echo "$(rsyslogd -v | head -n 1)"
+dpkg-query -W -f='${Package} ${Version}\n' rsyslog rsyslog-relp rsyslog-gnutls librelp0 libgnutls30t64 libssl3t64 2>/dev/null
 echo ""
 
 # Parse yaml intake file
