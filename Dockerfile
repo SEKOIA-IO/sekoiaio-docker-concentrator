@@ -1,14 +1,20 @@
-FROM ubuntu:26.04
+# Official rsyslog image: Ubuntu LTS with the rsyslog project's own packages
+# (Adiscon PPA). apt-get upgrade picks up the latest rsyslog and librelp
+# published there at each build.
+ARG RSYSLOG_IMAGE=rsyslog/rsyslog-minimal:2026-10
+FROM ${RSYSLOG_IMAGE}
 
-RUN apt-get update && apt-get install -y \
-    rsyslog \
+USER root
+RUN apt-get update && apt-get upgrade -y && apt-get install -y \
     rsyslog-gnutls \
     rsyslog-relp \
+    ca-certificates \
     gettext-base \
     python3 \
     python3-yaml \
     python3-jinja2 \
-    wget
+    wget \
+ && rm -rf /var/lib/apt/lists/*
 
 RUN wget -O /SEKOIA-IO-intake.pem https://app.sekoia.io/assets/files/SEKOIA-IO-intake.pem
 
@@ -18,7 +24,8 @@ ENV MEMORY_MESSAGES=100000
 ENV REGION=FRA1
 
 # Setting up Rsyslog
-RUN rm -rf /etc/rsyslog.d/50-default.conf
+# The configuration is generated at startup: drop the image's default one
+RUN rm -f /etc/rsyslog.d/*.conf
 
 COPY generate_config.py generate_config.py
 COPY rsyslog-imstats /etc/logrotate.d/rsyslog-imstats
