@@ -2,6 +2,14 @@
 
 All notable changes with sekoiaio concentrator will be documented in this file.
 
+## [2.7.11]
+
+- Raise the RELP window from 128 to 1024 unacknowledged messages, so RELP output is no longer capped at a few hundred messages per second on high-latency links (about 520 msg/s at 210 ms round trip before, about 4,100 after). `relp_window_size` on an intake overrides it.
+- Let RELP intakes open up to 8 sessions in parallel while their queue holds a backlog, so a burst is drained several times faster; idle intakes keep one session. `relp_sessions` on an intake changes the maximum.
+- Enable TCP keepalive on TCP and TLS inputs, so sessions left open by a sender that crashed or lost its network are closed after about 90 seconds instead of holding a file descriptor forever.
+- Raise the open-file limit to 65536 in the compose example (`ulimits.nofile`): Docker's default of 1024 is reached by a few dozen intakes.
+- Stop the container with an error when an intake key is invalid, instead of starting rsyslog without any output and restarting in a loop.
+
 ## [2.7.10]
 
 - Enforce `DISK_SPACE` on every intake queue and on the forwarder monitoring queue (`queue.maxDiskSpace`):
