@@ -1,3 +1,6 @@
 # The image is built from the repository root: send only what it copies
 *
 !image/
+!pyproject.toml
+!uv.lock
+!README.md

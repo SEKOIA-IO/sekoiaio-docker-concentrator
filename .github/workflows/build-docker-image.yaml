@@ -24,16 +24,11 @@ jobs:
     - name: Build the image
       run: docker build -f image/Dockerfile -t sekoiaio-docker-concentrator:test .
 
-    - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
-      with:
-        python-version: "3.13"
-
-    - name: Install test dependencies
-      run: pip install -r tests/requirements.txt
+    - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
 
     # A new rsyslog or librelp from the weekly build is published only if the tests pass on it
     - name: Run the tests
-      run: pytest
+      run: uv run pytest tests/integration
 
     - name: Login to GitHub Container Registry
       uses: docker/login-action@b45d80f862d83dbcd57f89517bcf500b2ab88fb2 # v4.0.0

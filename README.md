@@ -330,12 +330,11 @@ docker build -f image/Dockerfile -t sekoiaio-docker-concentrator:latest .
 
 ## Tests
 
-The tests run the image in Docker next to a fake Sekoia intake and syslog senders. They need Docker, OpenSSL and Python 3:
+The tests run the image in Docker next to a fake Sekoia intake and syslog senders. They need Docker, OpenSSL and [uv](https://docs.astral.sh/uv/):
 
 ```bash
 docker build -f image/Dockerfile -t sekoiaio-docker-concentrator:test .
-pip install -r tests/requirements.txt
-pytest
+uv run pytest tests/integration
 ```
 
 Set `CONCENTRATOR_IMAGE` to test another image, for example a published version. The tests also run on every pull request.
