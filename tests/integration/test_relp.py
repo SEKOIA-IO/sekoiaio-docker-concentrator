@@ -122,6 +122,7 @@ def test_relp_batches_leave_room_for_the_queue_to_spool_to_disk(image, tmp_path)
     assert 'queue.dequeueBatchSize="1"' in rulesets["ruleset-tiny"]
 
 
+@pytest.mark.slow
 def test_relp_backlog_larger_than_the_memory_queue_survives_an_intake_outage(lab):
     """During an outage the queue spills to disk once its memory part is full: nothing is lost."""
     lab.start_relp_intake()

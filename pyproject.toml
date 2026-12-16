@@ -14,6 +14,7 @@ dev = [
     "mypy>=2.4.1,<3",
     "pytest>=9.2.0,<10",
     "pytest-cov>=7.1.0,<8",
+    "pytest-xdist>=3.9.0,<4",
     "ruff>=0.17.7,<0.18",
     "ty>=1.4.0,<2",
     "types-pyyaml>=6.0.12.20261215",
@@ -31,7 +32,10 @@ required-version = ">=0.13"
 
 [tool.pytest.ini_options]
 minversion = "9.0"
-addopts = "-ra"
+# The integration tests mostly wait on containers: run them in parallel. conftest.py orders the
+# tests so that each worker starts with at most one slow test
+addopts = "-ra -n 8"
+markers = ["slow: takes a minute or more; run first so that the slow tests run in parallel"]
 testpaths = ["tests"]
 
 [tool.coverage.report]
