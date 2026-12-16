@@ -63,6 +63,9 @@ def python_type(option: Option, *, strict_bool: bool) -> str:
             annotation = "Annotated[Protocol, BeforeValidator(_lower)]"
         case "bool":
             annotation = "StrictBool" if strict_bool else "bool"
+        case "int" if strict_bool:
+            # YAML gives booleans as such: true must not become 1
+            annotation = "Annotated[int, BeforeValidator(_not_bool)]"
         case _:
             annotation = option.type
     if not option.required and option.default is None:
@@ -107,7 +110,13 @@ from pydantic import BaseModel, BeforeValidator, ConfigDict, Field, StrictBool
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
-def _upper(value: Any) -> Any:  # noqa: ANN401 (validators receive any input)
+def _not_bool(value: Any) -> Any:  # noqa: ANN401 (validators receive any input)
+    if isinstance(value, bool):
+        raise ValueError("expected a number, not a boolean")
+    return value
+
+
+def _upper(value: Any) -> Any:  # noqa: ANN401
     return value.upper() if isinstance(value, str) else value
 
 

@@ -35,7 +35,7 @@ def errors_of_intakes(tmp_path: Path, content: object) -> list[str]:
     return error.value.lines
 
 
-def intake(name: str = "Techno 1", port: int = 20516, **fields: object) -> dict:
+def intake(name: str = "Techno 1", port: object = 20516, **fields: object) -> dict:
     return {"name": name, "protocol": "tcp", "port": port, "intake_key": KEY, **fields}
 
 
@@ -180,6 +180,8 @@ def test_invalid_yaml(tmp_path):
             "intake 'Forwarder': debug, port cannot be set on an entry with stats: true",
         ),
         ([], "expected a mapping with an intakes list"),
+        ({"intakes": [intake(port=True)]}, "intake 'Techno 1': port: expected a number, not a boolean"),
+        ({"intakes": [intake(queue_size=False)]}, "intake 'Techno 1': queue_size: expected a number, not a boolean"),
         (
             {"intakes": [intake(tls_key_name="../key")]},
             "intake 'Techno 1': tls_key_name: String should match pattern '^[A-Za-z0-9._-]+$'",
@@ -222,3 +224,9 @@ def test_invalid_key_of_an_intake_without_name(tmp_path):
     errors = errors_of_intakes(tmp_path, {"intakes": [{"protocol": "tcp", "port": 1, "intake_key": "x"}]})
 
     assert errors == ["intakes.yaml: intake #1: name: Field required", "intakes.yaml: intake #1: invalid intake key"]
+
+
+def test_quoted_numbers_are_accepted(tmp_path):
+    intakes = load_intakes(write(tmp_path, {"intakes": [intake(port="20516", queue_size="1000")]}))
+
+    assert (intakes[0].port, intakes[0].queue_size) == (20516, 1000)
