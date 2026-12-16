@@ -27,7 +27,9 @@ To check your configuration without starting the Forwarder, run this from the fo
 sudo docker compose run --rm rsyslog rsyslogd -N1
 ```
 
-Upgrade once the disk queues are empty (`./disk_queue` holds no `sekoia_*` file): reading queue files written by another rsyslog version is not tested, in either direction. To go back, wait for the queues to empty again, set the tag to `2.7.13` and recreate the container.
+You can upgrade with messages waiting in the disk queues: 3.0 sends the messages that 2.x saved in `./disk_queue`.
+
+Going back is different: 3.0 saves its queues in a format that 2.x does not read (`sekoia_*_queue.segq` folders instead of `.qi` files). 2.x starts, ignores them and does not send those messages. To go back, wait until the intake receives everything (`./disk_queue` holds no `sekoia_*_queue.segq` folder with files in it), then set the tag to `2.7.13` and recreate the container.
 
 The full list of changes is in the [CHANGELOG](CHANGELOG.md#300).
 
