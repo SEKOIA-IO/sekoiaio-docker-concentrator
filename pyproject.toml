@@ -1,6 +1,6 @@
 [project]
 name = "sekoia-concentrator"
-version = "2.7.11"
+version = "3.0.0"
 description = "Sekoia.io Forwarder: generates the rsyslog configuration from intakes.yaml at container start"
 readme = "README.md"
 requires-python = ">=3.15,<3.16"

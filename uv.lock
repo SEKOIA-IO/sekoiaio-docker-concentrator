@@ -362,7 +362,7 @@ wheels = [
 
 [[package]]
 name = "sekoia-concentrator"
-version = "2.7.11"
+version = "3.0.0"
 source = { editable = "." }
 dependencies = [
     { name = "jinja2" },

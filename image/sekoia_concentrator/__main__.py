@@ -56,7 +56,13 @@ def main() -> None:
     endpoint = endpoint_of_region(os.getenv("REGION"), os.getenv("ENDPOINT"))
     default_relp_output = bool(os.getenv("RELP_OUTPUT"))
     intakes = data.get("intakes", [])
-    report = ["These Intakes have been set up", "-----------------------------"]
+    report = [
+        f"Region: {os.getenv('REGION')}",
+        f"Endpoint: {endpoint}",
+        "",
+        "These Intakes have been set up",
+        "-----------------------------",
+    ]
 
     # One file per intake
     number = 1
@@ -86,6 +92,12 @@ def main() -> None:
         # Each queue worker opens its own RELP session. rsyslog starts extra workers only while the queue
         # holds a backlog and stops them once it is drained, so idle intakes keep a single session
         item.setdefault("relp_sessions", 8)
+        # rsyslog spools to disk only once the messages that no worker has taken reach the high water mark
+        # (90% of the queue), and a worker waiting for the intake to come back keeps its whole batch. With
+        # 8 workers and the default batch of 1024, the queue was full before it reached that mark, and new
+        # messages were dropped instead of spooled. Keep every worker's batch within half of the last 10%
+        queue_size = int(item.get("queue_size") or item["default_queue_size"])
+        item["relp_dequeue_batch_size"] = max(1, min(1024, queue_size // (20 * int(item["relp_sessions"]))))
 
         report.extend(
             [
