@@ -16,8 +16,9 @@ fi
 python3 -m sekoia_concentrator
 ret=$?
 if [ $ret -ne 0 ]; then
-    # The generator printed one ERROR line per problem
-    echo -e "\nThe configuration is invalid: fix the errors above (options: https://github.com/SEKOIA-IO/sekoiaio-docker-concentrator/blob/main/docs/configuration.md) and restart the container."
+    # The generator printed one ERROR line per configuration problem
+    echo -e "\nThe Forwarder could not generate its rsyslog configuration: see the errors above."
+    echo "Configuration reference: https://github.com/SEKOIA-IO/sekoiaio-docker-concentrator/blob/main/docs/configuration.md"
     exit 1
 fi
 

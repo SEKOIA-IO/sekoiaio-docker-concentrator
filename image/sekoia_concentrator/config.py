@@ -90,7 +90,7 @@ def load_intakes(path: Path) -> list[Intake]:
     except yaml.YAMLError as error:
         raise ConfigError([f"{path.name} is not valid YAML: {error}"]) from None
     try:
-        return IntakesFile.model_validate(data or {}).intakes
+        return IntakesFile.model_validate({} if data is None else data).intakes
     except ValidationError as error:
         raise ConfigError([f"{path.name}: {_intake_message(detail, data)}" for detail in error.errors()]) from None
 
@@ -112,7 +112,11 @@ def _intake_message(detail: ErrorDetails, data: Any) -> str:  # noqa: ANN401 (th
     intake = f"intake {name!r}" if name else f"intake #{loc[1] + 1}"
     field = loc[2] if len(loc) > 2 else None  # noqa: PLR2004 (intakes, index, field)
     if field == "intake_key" and detail["type"] == "string_pattern_mismatch":
-        return f"The Intake Key provided for Intake Name {name} is incorrect."
+        return (
+            f"The Intake Key provided for Intake Name {name} is incorrect."
+            if name
+            else f"{intake}: invalid intake key"
+        )
     return f"{intake}: {field}: {_reason(detail)}" if field else f"{intake}: {_reason(detail)}"
 
 

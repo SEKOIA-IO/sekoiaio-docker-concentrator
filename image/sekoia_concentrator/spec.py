@@ -54,7 +54,9 @@ class Environment(BaseSettings):
         description="Region of your Sekoia.io community, case-insensitive. `OTHER` sends the events to `ENDPOINT`.",
     )
     endpoint: str | None = Field(
-        default=None, description="Host to send the events to. Required when `REGION` is `OTHER`, ignored otherwise."
+        default=None,
+        pattern="^[A-Za-z0-9.-]+$",
+        description="Host to send the events to. Required when `REGION` is `OTHER`, ignored otherwise.",
     )
     memory_messages: int = Field(
         default=100000,
@@ -63,8 +65,8 @@ class Environment(BaseSettings):
     )
     disk_space: str = Field(
         default="32g",
-        pattern="^[0-9]+[kKmMgGtT]?$",
-        description="Disk space each intake queue can use once its memory part is full, with an optional `k`, `m`, `g` or `t` suffix.",
+        pattern="^[0-9]+[kKmMgGtTpPeE]?$",
+        description="Disk space each intake queue can use once its memory part is full, with an optional rsyslog size suffix: `k`, `m`, `g`, `t`, `p`, `e` (powers of 1000) or `K`, `M`, `G`, `T`, `P`, `E` (powers of 1024).",
     )
     relp_output: bool = Field(
         default=False,
@@ -78,7 +80,8 @@ class IntakeFields(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     name: str = Field(
-        description="Name of the intake. Lowercased with spaces replaced by `_`, it names the rsyslog queue and files: it must be unique."
+        pattern='^[^/"\\\\]+$',
+        description='Name of the intake. Lowercased with spaces replaced by `_`, it names the rsyslog queue and files: it must be unique, and cannot contain `/`, `"` or `\\`.',
     )
     intake_key: str = Field(pattern="^[a-zA-Z0-9]{16}", description="Intake key of the intake in Sekoia.io.")
     protocol: Annotated[Protocol, BeforeValidator(_lower)] | None = Field(
@@ -90,6 +93,21 @@ class IntakeFields(BaseModel):
         ge=1,
         le=65535,
         description="Port the Forwarder listens on for this intake. Required except with `stats`. Unique per transport: `tcp` and `tls` intakes share the TCP ports.",
+    )
+    tls_key_name: str = Field(
+        default="server",
+        pattern="^[A-Za-z0-9._-]+$",
+        description="With `protocol` `tls`, the private key of the Forwarder is `/certs/<tls_key_name>.key`.",
+    )
+    tls_cert_name: str = Field(
+        default="server",
+        pattern="^[A-Za-z0-9._-]+$",
+        description="With `protocol` `tls`, the certificate of the Forwarder is `/certs/<tls_cert_name>.crt`.",
+    )
+    tls_ca_name: str = Field(
+        default="server",
+        pattern="^[A-Za-z0-9._-]+$",
+        description="With `protocol` `tls`, the CA certificate is `/certs/<tls_ca_name>.crt`.",
     )
     queue_size: int | None = Field(
         default=None,

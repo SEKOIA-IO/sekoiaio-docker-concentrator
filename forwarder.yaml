@@ -21,6 +21,7 @@ environment:
       Region of your Sekoia.io community, case-insensitive. `OTHER` sends the events to `ENDPOINT`.
   ENDPOINT:
     type: str
+    pattern: "^[A-Za-z0-9.-]+$"
     description: Host to send the events to. Required when `REGION` is `OTHER`, ignored otherwise.
   MEMORY_MESSAGES:
     type: int
@@ -31,9 +32,10 @@ environment:
   DISK_SPACE:
     type: str
     default: 32g
-    pattern: "^[0-9]+[kKmMgGtT]?$"
+    pattern: "^[0-9]+[kKmMgGtTpPeE]?$"
     description: >-
-      Disk space each intake queue can use once its memory part is full, with an optional `k`, `m`, `g` or `t` suffix.
+      Disk space each intake queue can use once its memory part is full, with an optional rsyslog size suffix: `k`,
+      `m`, `g`, `t`, `p`, `e` (powers of 1000) or `K`, `M`, `G`, `T`, `P`, `E` (powers of 1024).
   RELP_OUTPUT:
     type: bool
     default: false
@@ -48,9 +50,10 @@ intake:
     type: str
     required: true
     stats: true
+    pattern: '^[^/"\\]+$'
     description: >-
       Name of the intake. Lowercased with spaces replaced by `_`, it names the rsyslog queue and files: it must be
-      unique.
+      unique, and cannot contain `/`, `"` or `\`.
   intake_key:
     type: str
     required: true
@@ -69,6 +72,21 @@ intake:
     description: >-
       Port the Forwarder listens on for this intake. Required except with `stats`. Unique per transport: `tcp` and
       `tls` intakes share the TCP ports.
+  tls_key_name:
+    type: str
+    default: server
+    pattern: "^[A-Za-z0-9._-]+$"
+    description: With `protocol` `tls`, the private key of the Forwarder is `/certs/<tls_key_name>.key`.
+  tls_cert_name:
+    type: str
+    default: server
+    pattern: "^[A-Za-z0-9._-]+$"
+    description: With `protocol` `tls`, the certificate of the Forwarder is `/certs/<tls_cert_name>.crt`.
+  tls_ca_name:
+    type: str
+    default: server
+    pattern: "^[A-Za-z0-9._-]+$"
+    description: With `protocol` `tls`, the CA certificate is `/certs/<tls_ca_name>.crt`.
   queue_size:
     type: int
     minimum: 1

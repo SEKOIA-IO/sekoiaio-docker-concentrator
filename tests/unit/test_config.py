@@ -179,6 +179,11 @@ def test_invalid_yaml(tmp_path):
             {"intakes": [{"name": "Forwarder", "stats": True, "intake_key": KEY, "port": 1, "debug": True}]},
             "intake 'Forwarder': debug, port cannot be set on an entry with stats: true",
         ),
+        ([], "expected a mapping with an intakes list"),
+        (
+            {"intakes": [intake(tls_key_name="../key")]},
+            "intake 'Techno 1': tls_key_name: String should match pattern '^[A-Za-z0-9._-]+$'",
+        ),
         (
             {"intakes": [intake(intake_key="not-a-valid-key")]},
             "The Intake Key provided for Intake Name Techno 1 is incorrect.",
@@ -211,3 +216,9 @@ def test_deploy_example_is_valid(tmp_path):
     path = write(tmp_path, re.sub(r"INTAKE_KEY_FOR_\w+", KEY, example))
 
     assert [intake.name for intake in load_intakes(path)] == ["Techno1", "Techno2", "Techno3", "Forwarder"]
+
+
+def test_invalid_key_of_an_intake_without_name(tmp_path):
+    errors = errors_of_intakes(tmp_path, {"intakes": [{"protocol": "tcp", "port": 1, "intake_key": "x"}]})
+
+    assert errors == ["intakes.yaml: intake #1: name: Field required", "intakes.yaml: intake #1: invalid intake key"]

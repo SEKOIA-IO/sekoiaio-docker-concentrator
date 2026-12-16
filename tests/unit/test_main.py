@@ -61,6 +61,7 @@ def test_tls_intake_uses_the_tls_template(paths, capsys):
 
     config = (paths / "rsyslog.d" / "1_techno_1.conf").read_text()
     assert 'StreamDriver.Mode="1"' in config
+    assert 'streamDriver.KeyFile="/certs/server.key"' in config
 
 
 def test_relp_intake_defaults(paths, capsys):
@@ -170,3 +171,12 @@ def test_no_intakes(paths, capsys):
 
     assert capsys.readouterr().out.endswith("These Intakes have been set up\n-----------------------------\n")
     assert not list((paths / "rsyslog.d").iterdir())
+
+
+def test_tls_intake_with_its_own_certificate_names(paths, capsys):
+    generate(paths, [intake(protocol="tls", tls_key_name="fw", tls_cert_name="fw", tls_ca_name="ca")], capsys)
+
+    config = (paths / "rsyslog.d" / "1_techno_1.conf").read_text()
+    assert 'streamDriver.KeyFile="/certs/fw.key"' in config
+    assert 'streamDriver.CertFile="/certs/fw.crt"' in config
+    assert 'streamDriver.CAFile="/certs/ca.crt"' in config

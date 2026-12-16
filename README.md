@@ -38,7 +38,7 @@ The `deploy` folder contains the two files needed to start the container with do
 The `intakes.yaml` file is used to tell Rsyslog what ports and intake keys to use. [docs/configuration.md](docs/configuration.md) lists every field and environment variable. The Forwarder checks them at startup: an unknown field or an invalid value stops the container with an `ERROR:` line that names it.
 In the `intakes` key, specify:
 * a name (it has nothing to do with Sekoia.io, it can be a random value)
-* the protocol, tcp or udp
+* the protocol, tcp, udp or tls
 * a port, to process incoming events
 * the intake key
 
