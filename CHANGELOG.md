@@ -2,6 +2,10 @@
 
 All notable changes with sekoiaio concentrator will be documented in this file.
 
+## [2.7.12]
+
+- Fix events lost during an intake outage on RELP outputs since 2.7.11. Up to 8 queue workers each held a batch of up to 1024 messages while waiting for the intake, so the queue was full before rsyslog started spooling to disk, and every new message from a UDP source was dropped (a TCP source was held back instead). The batch size of RELP queues now scales with the queue size and the number of sessions, so the queue spills to disk again.
+
 ## [2.7.11]
 
 - Raise the RELP window from 128 to 1024 unacknowledged messages, so RELP output is no longer capped at a few hundred messages per second on high-latency links (about 520 msg/s at 210 ms round trip before, about 4,100 after). `relp_window_size` on an intake overrides it.
