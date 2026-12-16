@@ -19,7 +19,6 @@ Version 3.0 builds the Forwarder on the official rsyslog image, with the latest 
 | Sets `REGION` to an unknown value, or `REGION=OTHER` without `ENDPOINT` | The container stops: 2.x sent to FRA1 instead. |
 | Sets `RELP_OUTPUT` to anything else than `true`, `false`, `1`, `0`, `yes`, `no`, `on` or `off` | Use `true` to send with RELP. `RELP_OUTPUT=false` now means syslog. |
 | Sets `DISK_SPACE` with another unit than `k`, `m`, `g`, `t`, `p` or `e` (such as `180GB`) | Use `180g`. |
-| Does not set `DISK_SPACE` | Each queue is capped at 32g on disk: 2.x set no cap. Set `DISK_SPACE` to the space you have. |
 | Adds rsyslog configuration in `/extended_conf`, or builds its own image `FROM` this one | Test it on 3.0 first: rsyslog is a newer version, and the image no longer contains `wget`. |
 
 To check your configuration without starting the Forwarder, run this from the folder of your `docker-compose.yml`, with the image tag set to `3.0.0`. It prints the startup log or the errors, then lets rsyslog check the configuration, including `/extended_conf`, and exits:
