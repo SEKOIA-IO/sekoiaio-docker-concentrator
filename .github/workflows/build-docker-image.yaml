@@ -42,10 +42,14 @@ jobs:
         username: ${{ github.repository_owner }}
         password: ${{ secrets.GITHUB_TOKEN }}
 
+    - name: Read the version
+      id: version
+      run: echo "version=$(cat VERSION)" >> "$GITHUB_OUTPUT"
+
     # Push the image that was tested, not a new build of it
     - name: Push to GitHub Packages
       run: |
-        for tag in latest 2.7.11; do
+        for tag in latest ${{ steps.version.outputs.version }}; do
           docker tag sekoiaio-docker-concentrator:test "ghcr.io/sekoia-io/sekoiaio-docker-concentrator:$tag"
           docker push "ghcr.io/sekoia-io/sekoiaio-docker-concentrator:$tag"
         done

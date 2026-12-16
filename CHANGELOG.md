@@ -2,11 +2,20 @@
 
 All notable changes with sekoiaio concentrator will be documented in this file.
 
-## [Unreleased]
+## [3.0.0]
 
 - **Breaking:** the image is built on the official rsyslog image (`rsyslog/rsyslog-minimal`, Ubuntu 24.04 with the rsyslog project's packages) instead of `ubuntu:26.04`. Each build upgrades rsyslog and librelp to the latest release of the project (rsyslog 8.2612.1 and librelp 2.0.0 today, instead of 8.2512.0 and 1.12.0).
 - The base image is pinned by digest and updated by Dependabot pull requests. The weekly build runs the integration tests on the new image and publishes it only if they pass.
+- Customers who add rsyslog configuration through `/extended_conf` or build their own image `FROM` this one should check it on 3.0.0. To stay on the previous base, pin `ghcr.io/sekoia-io/sekoiaio-docker-concentrator:2.7.13` instead of `latest`.
+
+## [2.7.13]
+
+- Print at startup the Forwarder version, the rsyslog version, the versions of the rsyslog, RELP and TLS packages, the open-file limit (soft and hard), the region and the endpoint. The version comes from the new `VERSION` file, which the release workflow also reads for the image tag, so the tag and the version the container reports cannot drift apart.
 - Give the RELP output an explicit CA bundle (`tls.cacert`, the system bundle): librelp 1.14 and later no longer fall back on the system CA store, and refuse every RELP connection without it.
+
+## [2.7.12]
+
+- Fix events lost during an intake outage on RELP outputs since 2.7.11. Up to 8 queue workers each held a batch of up to 1024 messages while waiting for the intake, so the queue was full before rsyslog started spooling to disk, and every new message from a UDP source was dropped (a TCP source was held back instead). The batch size of RELP queues now scales with the queue size and the number of sessions, so the queue spills to disk again.
 
 ## [2.7.11]
 
