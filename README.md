@@ -34,7 +34,8 @@ Going back is different: 3.0 saves its queues in a format that 2.x does not read
 1. Stop the log sources from sending to the Forwarder, and wait until the intake has received their events.
 2. Stop the container: `sudo docker compose stop`. rsyslog saves to `./disk_queue` the messages it still holds in memory.
 3. Check that `./disk_queue` holds no `sekoia_*` file or folder. If it does, start 3.0 again (`sudo docker compose start`) to send them, and go back to step 2.
-4. Set the tag to `2.7.13` and recreate the container: `sudo docker compose up -d`.
+4. If you mounted a CA bundle over `/etc/ssl/certs/ca-certificates.crt`, also mount it at `/SEKOIA-IO-intake.pem`: 2.x reads the certificate authorities of its syslog output from that file. Keep both mounts.
+5. Set the tag to `2.7.13` and recreate the container: `sudo docker compose up -d`.
 
 The full list of changes is in the [CHANGELOG](CHANGELOG.md#300).
 
