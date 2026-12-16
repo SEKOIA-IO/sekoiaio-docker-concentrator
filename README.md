@@ -29,7 +29,12 @@ sudo docker compose run --rm rsyslog rsyslogd -N1
 
 You can upgrade with messages waiting in the disk queues: 3.0 sends the messages that 2.x saved in `./disk_queue`.
 
-Going back is different: 3.0 saves its queues in a format that 2.x does not read (`sekoia_*_queue.segq` folders instead of `.qi` files). 2.x starts, ignores them and does not send those messages. To go back, wait until the intake receives everything (`./disk_queue` holds no `sekoia_*_queue.segq` folder with files in it), then set the tag to `2.7.13` and recreate the container.
+Going back is different: 3.0 saves its queues in a format that 2.x does not read (`sekoia_*_queue.segq` folders instead of `.qi` files). 2.x starts, ignores them and does not send those messages. To go back:
+
+1. Stop the log sources from sending to the Forwarder, and wait until the intake has received their events.
+2. Stop the container: `sudo docker compose stop`. rsyslog saves to `./disk_queue` the messages it still holds in memory.
+3. Check that `./disk_queue` holds no `sekoia_*` file or folder. If it does, start 3.0 again (`sudo docker compose start`) to send them, and go back to step 2.
+4. Set the tag to `2.7.13` and recreate the container: `sudo docker compose up -d`.
 
 The full list of changes is in the [CHANGELOG](CHANGELOG.md#300).
 
