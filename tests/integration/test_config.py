@@ -120,11 +120,12 @@ def test_outputs_trust_the_system_bundle(image, tmp_path):
         {"name": "relp output", "protocol": "tcp", "port": 20517, "intake_key": intake_key(2), "relp_output": True},
     ]
 
-    no_ca_file = "test ! -e /SEKOIA-IO-intake.pem"
+    no_ca_file = "test ! -e /SEKOIA-IO-intake.pem && test -s /etc/ssl/certs/ca-certificates.crt"
     render = "python3 -m sekoia_concentrator >/dev/null && cat /etc/rsyslog.conf /etc/rsyslog.d/*.conf"
 
     result = render_config(image, tmp_path, intakes, command=f"{no_ca_file} && {render}")
 
     assert result.returncode == 0, result.stdout + result.stderr
     assert 'defaultNetstreamDriverCAFile="/etc/ssl/certs/ca-certificates.crt"' in result.stdout
+    # The RELP output already used it (#66): guards against a regression
     assert 'tls.cacert="/etc/ssl/certs/ca-certificates.crt"' in result.stdout

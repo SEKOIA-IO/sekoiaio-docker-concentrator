@@ -164,7 +164,7 @@ volumes:
 
 #### Trusted certificate authorities
 
-The Forwarder checks the certificate of the Sekoia.io intake against the certificate authorities of the system (`/etc/ssl/certs/ca-certificates.crt`), which each image build updates. To trust other authorities, for example behind a proxy that inspects TLS, mount your own bundle over that file:
+The Forwarder checks the certificate of the Sekoia.io intake against the certificate authorities of the system (`/etc/ssl/certs/ca-certificates.crt`), which each image build updates. To trust other authorities, for example behind a proxy that inspects TLS, mount your own bundle over that file. It replaces the system one, so include the public roots too:
 
 ```yaml
 volumes:
