@@ -7,9 +7,9 @@ import os
 import subprocess
 import time
 import uuid
-from collections.abc import Iterator
 from dataclasses import dataclass, field
 from pathlib import Path
+lazy from collections.abc import Iterator
 
 import pytest
 import yaml
@@ -53,22 +53,79 @@ def certs(tmp_path_factory: pytest.TempPathFactory) -> Path:
     def openssl(*args: str) -> None:
         subprocess.run(["openssl", *args], check=True, capture_output=True, cwd=directory)
 
-    openssl("req", "-x509", "-newkey", "rsa:2048", "-nodes", "-days", "2", "-subj", "/CN=test-ca",
-            "-keyout", "ca.key", "-out", "ca.crt")
-    openssl("req", "-newkey", "rsa:2048", "-nodes", "-subj", f"/CN={INTAKE_HOST}",
-            "-keyout", "intake.key", "-out", "intake.csr")
+    openssl(
+        "req",
+        "-x509",
+        "-newkey",
+        "rsa:2048",
+        "-nodes",
+        "-days",
+        "2",
+        "-subj",
+        "/CN=test-ca",
+        "-keyout",
+        "ca.key",
+        "-out",
+        "ca.crt",
+    )
+    openssl(
+        "req",
+        "-newkey",
+        "rsa:2048",
+        "-nodes",
+        "-subj",
+        f"/CN={INTAKE_HOST}",
+        "-keyout",
+        "intake.key",
+        "-out",
+        "intake.csr",
+    )
     (directory / "intake.ext").write_text(f"subjectAltName=DNS:{INTAKE_HOST}\n")
-    openssl("x509", "-req", "-in", "intake.csr", "-CA", "ca.crt", "-CAkey", "ca.key", "-CAcreateserial",
-            "-days", "2", "-extfile", "intake.ext", "-out", "intake.crt")
-    openssl("req", "-x509", "-newkey", "rsa:2048", "-nodes", "-days", "2", "-subj", "/CN=forwarder",
-            "-keyout", "server.key", "-out", "server.crt")
+    openssl(
+        "x509",
+        "-req",
+        "-in",
+        "intake.csr",
+        "-CA",
+        "ca.crt",
+        "-CAkey",
+        "ca.key",
+        "-CAcreateserial",
+        "-days",
+        "2",
+        "-extfile",
+        "intake.ext",
+        "-out",
+        "intake.crt",
+    )
+    openssl(
+        "req",
+        "-x509",
+        "-newkey",
+        "rsa:2048",
+        "-nodes",
+        "-days",
+        "2",
+        "-subj",
+        "/CN=forwarder",
+        "-keyout",
+        "server.key",
+        "-out",
+        "server.crt",
+    )
     for path in directory.iterdir():
         path.chmod(0o644)
     return directory
 
 
-def render_config(image: str, tmp_path: Path, intakes: list[dict], env: dict[str, str] | None = None,
-                  validate: bool = False, command: str | None = None) -> subprocess.CompletedProcess[str]:
+def render_config(
+    image: str,
+    tmp_path: Path,
+    intakes: list[dict],
+    env: dict[str, str] | None = None,
+    validate: bool = False,
+    command: str | None = None,
+) -> subprocess.CompletedProcess[str]:
     """Runs the configuration generator in the image and prints the generated rsyslog configuration.
 
     With COMMAND, runs that shell command in the container instead.
@@ -80,9 +137,23 @@ def render_config(image: str, tmp_path: Path, intakes: list[dict], env: dict[str
     if validate:
         command += " >/dev/null && rsyslogd -N1"
     env_args = [arg for key, value in (env or {}).items() for arg in ("-e", f"{key}={value}")]
-    return docker("run", "--rm", "--network", "none", *env_args,
-                  "-v", f"{intakes_file}:/intakes.yaml:ro", "-v", f"{tmp_path}:/certs:ro",
-                  "--entrypoint", "sh", image, "-c", command, check=False)
+    return docker(
+        "run",
+        "--rm",
+        "--network",
+        "none",
+        *env_args,
+        "-v",
+        f"{intakes_file}:/intakes.yaml:ro",
+        "-v",
+        f"{tmp_path}:/certs:ro",
+        "--entrypoint",
+        "sh",
+        image,
+        "-c",
+        command,
+        check=False,
+    )
 
 
 @dataclass
@@ -98,9 +169,20 @@ class Lab:
 
     def start(self) -> None:
         docker("network", "create", self.name)
-        intake = self._run("intake", "--network-alias", INTAKE_HOST, "-v", f"{self.certs}:/certs:ro",
-                           "-v", f"{HELPERS}:/helpers:ro", "--entrypoint", "python3", self.image,
-                           "-u", "/helpers/fake_intake.py")
+        intake = self._run(
+            "intake",
+            "--network-alias",
+            INTAKE_HOST,
+            "-v",
+            f"{self.certs}:/certs:ro",
+            "-v",
+            f"{HELPERS}:/helpers:ro",
+            "--entrypoint",
+            "python3",
+            self.image,
+            "-u",
+            "/helpers/fake_intake.py",
+        )
         wait_for(lambda: "LISTEN" in docker("logs", intake).stdout, 30, message="the fake intake")
         self.intake = intake
 
@@ -120,9 +202,17 @@ class Lab:
         intakes_file.write_text(yaml.safe_dump({"intakes": intakes}))
         intakes_file.chmod(0o644)
         ulimit_args = ["--ulimit", f"nofile={ulimit}"] if ulimit else []
-        self.forwarder = self._run("forwarder", *ulimit_args, "-v", f"{intakes_file}:/intakes.yaml:ro",
-                                   "-v", f"{self.certs}/ca.crt:/SEKOIA-IO-intake.pem:ro",
-                                   "-v", f"{self.certs}:/certs:ro", self.image)
+        self.forwarder = self._run(
+            "forwarder",
+            *ulimit_args,
+            "-v",
+            f"{intakes_file}:/intakes.yaml:ro",
+            "-v",
+            f"{self.certs}/ca.crt:/SEKOIA-IO-intake.pem:ro",
+            "-v",
+            f"{self.certs}:/certs:ro",
+            self.image,
+        )
         for intake in intakes:
             if "port" in intake:
                 self.wait_listening(intake["port"], "udp" if intake["protocol"] == "udp" else "tcp")
@@ -132,20 +222,51 @@ class Lab:
         tables = f"/proc/net/{protocol} /proc/net/{protocol}6"
         state = "07" if protocol == "udp" else "0A"
         script = f"awk '$2 ~ /:{port:04X}$/ && $4 == \"{state}\"' {tables}"
-        wait_for(lambda: docker("exec", self.forwarder, "sh", "-c", script, check=False).stdout.strip(), 30,
-                 message=f"the Forwarder to listen on {protocol}/{port}")
+        wait_for(
+            lambda: docker("exec", self.forwarder, "sh", "-c", script, check=False).stdout.strip(),
+            30,
+            message=f"the Forwarder to listen on {protocol}/{port}",
+        )
 
     def send(self, protocol: str, ports: list[int], count: int, tag: str) -> None:
         """Sends COUNT lines to each port and returns once they are written."""
-        docker("run", "--rm", "--network", self.name, "-v", f"{HELPERS}:/helpers:ro", "--entrypoint", "python3",
-               self.image, "/helpers/sender.py", self.forwarder, protocol, ",".join(map(str, ports)), str(count), tag)
+        docker(
+            "run",
+            "--rm",
+            "--network",
+            self.name,
+            "-v",
+            f"{HELPERS}:/helpers:ro",
+            "--entrypoint",
+            "python3",
+            self.image,
+            "/helpers/sender.py",
+            self.forwarder,
+            protocol,
+            ",".join(map(str, ports)),
+            str(count),
+            tag,
+        )
 
-    def start_sender(self, role: str, protocol: str, ports: list[int], count: int, tag: str,
-                     hold_seconds: float) -> str:
+    def start_sender(
+        self, role: str, protocol: str, ports: list[int], count: int, tag: str, hold_seconds: float
+    ) -> str:
         """Starts a sender that keeps its connections open, idle for HOLD_SECONDS, then sends again."""
-        return self._run(role, "-v", f"{HELPERS}:/helpers:ro", "--entrypoint", "python3", self.image,
-                         "/helpers/sender.py", self.forwarder, protocol, ",".join(map(str, ports)), str(count), tag,
-                         str(hold_seconds))
+        return self._run(
+            role,
+            "-v",
+            f"{HELPERS}:/helpers:ro",
+            "--entrypoint",
+            "python3",
+            self.image,
+            "/helpers/sender.py",
+            self.forwarder,
+            protocol,
+            ",".join(map(str, ports)),
+            str(count),
+            tag,
+            str(hold_seconds),
+        )
 
     def crash(self, container: str) -> None:
         """Removes a container without letting it close its connections (no FIN, no RST)."""
@@ -153,13 +274,20 @@ class Lab:
         docker("rm", "-f", container)
 
     def frames(self) -> list[str]:
-        return [line[len("FRAME "):] for line in docker("logs", self.intake).stdout.splitlines()
-                if line.startswith("FRAME ")]
+        return [
+            line[len("FRAME ") :]
+            for line in docker("logs", self.intake).stdout.splitlines()
+            if line.startswith("FRAME ")
+        ]
 
     def wait_frames(self, predicate, expected: int, timeout: float) -> list[str]:
-        return wait_for(lambda: (matching := [f for f in self.frames() if predicate(f)]) and
-                        len(matching) >= expected and matching, timeout,
-                        message=f"{expected} frames at the intake")
+        return wait_for(
+            lambda: (
+                (matching := [f for f in self.frames() if predicate(f)]) and len(matching) >= expected and matching
+            ),
+            timeout,
+            message=f"{expected} frames at the intake",
+        )
 
     def open_files(self) -> int:
         return int(docker("exec", self.forwarder, "sh", "-c", "ls /proc/1/fd | wc -l").stdout)

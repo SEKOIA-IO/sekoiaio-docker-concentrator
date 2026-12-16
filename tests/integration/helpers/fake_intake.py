@@ -21,7 +21,7 @@ async def handle(reader: asyncio.StreamReader, writer: asyncio.StreamWriter) -> 
                 frame = buffer[header.end() : end].decode(errors="replace").rstrip("\n")
                 print(f"FRAME {frame}", flush=True)
                 buffer = buffer[end:]
-    except (ConnectionError, ssl.SSLError):
+    except ConnectionError, ssl.SSLError:
         pass
     writer.close()
     print("CONN close", flush=True)

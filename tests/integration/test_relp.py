@@ -1,7 +1,6 @@
 """RELP output: throughput settings and what the startup log tells about them."""
 
 import pytest
-
 from conftest import intake_key, render_config
 
 
@@ -9,8 +8,14 @@ def test_startup_log_shows_each_intake_output_and_relp_window(image, tmp_path):
     intakes = [
         {"name": "plain", "protocol": "tcp", "port": 20516, "intake_key": intake_key(1)},
         {"name": "relp", "protocol": "tcp", "port": 20517, "intake_key": intake_key(2), "relp_output": True},
-        {"name": "busy", "protocol": "tcp", "port": 20518, "intake_key": intake_key(3), "relp_output": True,
-         "relp_window_size": 4096},
+        {
+            "name": "busy",
+            "protocol": "tcp",
+            "port": 20518,
+            "intake_key": intake_key(3),
+            "relp_output": True,
+            "relp_window_size": 4096,
+        },
     ]
 
     result = render_config(image, tmp_path, intakes, command="python3 -m sekoia_concentrator")
@@ -26,8 +31,14 @@ def test_startup_log_shows_each_intake_output_and_relp_window(image, tmp_path):
 def test_relp_window_defaults_to_1024_and_can_be_raised(image, tmp_path, protocol):
     intakes = [
         {"name": "default", "protocol": protocol, "port": 20516, "intake_key": intake_key(1), "relp_output": True},
-        {"name": "busy", "protocol": protocol, "port": 20517, "intake_key": intake_key(2), "relp_output": True,
-         "relp_window_size": 4096},
+        {
+            "name": "busy",
+            "protocol": protocol,
+            "port": 20517,
+            "intake_key": intake_key(2),
+            "relp_output": True,
+            "relp_window_size": 4096,
+        },
     ]
 
     result = render_config(image, tmp_path, intakes)
@@ -43,8 +54,14 @@ def test_only_relp_intakes_get_parallel_sessions(image, tmp_path, protocol):
     intakes = [
         {"name": "plain", "protocol": protocol, "port": 20516, "intake_key": intake_key(1)},
         {"name": "relp", "protocol": protocol, "port": 20517, "intake_key": intake_key(2), "relp_output": True},
-        {"name": "busy", "protocol": protocol, "port": 20518, "intake_key": intake_key(3), "relp_output": True,
-         "relp_sessions": 2},
+        {
+            "name": "busy",
+            "protocol": protocol,
+            "port": 20518,
+            "intake_key": intake_key(3),
+            "relp_output": True,
+            "relp_sessions": 2,
+        },
     ]
 
     result = render_config(image, tmp_path, intakes)

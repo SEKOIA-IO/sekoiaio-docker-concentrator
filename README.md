@@ -337,4 +337,10 @@ docker build -f image/Dockerfile -t sekoiaio-docker-concentrator:test .
 uv run pytest tests/integration
 ```
 
+The code is checked with ruff, mypy and ty, as in CI:
+
+```bash
+uv run ruff check . && uv run ruff format --check . && uv run mypy && uv run ty check
+```
+
 Set `CONCENTRATOR_IMAGE` to test another image, for example a published version. The tests also run on every pull request.

@@ -44,7 +44,8 @@ python_version = "3.15"
 strict = true
 show_column_numbers = true
 show_error_context = true
-files = ["image/sekoia_concentrator", "tests"]
+packages = ["sekoia_concentrator"]
+mypy_path = "image"
 
 [tool.ty.environment]
 python-version = "3.15"
@@ -101,4 +102,13 @@ convention = "google"
     "S101",    # assert is how pytest checks
     "PLR2004", # magic values are the expected results
     "ANN",     # fixtures and tests need no annotations
+    "S603",    # the integration tests drive the docker CLI with arguments they build
+    "S607",    # docker and openssl are taken from PATH
+    "PLR0913", # test helpers take the options of the scenario they set up
+    "PLR0917",
+    "PLW0108",
+]
+"tests/integration/helpers/*" = [
+    "T201",    # scripts run in containers: their output is read by the tests
+    "S104",    # the fake intake listens on every interface of its container
 ]
