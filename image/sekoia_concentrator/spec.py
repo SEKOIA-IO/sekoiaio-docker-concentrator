@@ -9,7 +9,13 @@ from pydantic import BaseModel, BeforeValidator, ConfigDict, Field, StrictBool
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
-def _upper(value: Any) -> Any:  # noqa: ANN401 (validators receive any input)
+def _not_bool(value: Any) -> Any:  # noqa: ANN401 (validators receive any input)
+    if isinstance(value, bool):
+        raise ValueError("expected a number, not a boolean")
+    return value
+
+
+def _upper(value: Any) -> Any:  # noqa: ANN401
     return value.upper() if isinstance(value, str) else value
 
 
@@ -88,7 +94,7 @@ class IntakeFields(BaseModel):
         default=None,
         description="How the sources send their events to the Forwarder: `tcp`, `udp` or `tls`, case-insensitive. Required except with `stats`. `tls` needs a certificate in `/certs`.",
     )
-    port: int | None = Field(
+    port: Annotated[int, BeforeValidator(_not_bool)] | None = Field(
         default=None,
         ge=1,
         le=65535,
@@ -109,7 +115,7 @@ class IntakeFields(BaseModel):
         pattern="^[A-Za-z0-9._-]+$",
         description="With `protocol` `tls`, the CA certificate is `/certs/<tls_ca_name>.crt`.",
     )
-    queue_size: int | None = Field(
+    queue_size: Annotated[int, BeforeValidator(_not_bool)] | None = Field(
         default=None,
         ge=1,
         description="Messages kept in memory for this intake, instead of its share of `MEMORY_MESSAGES`.",
@@ -119,12 +125,12 @@ class IntakeFields(BaseModel):
         default=None,
         description="Send the events of this intake with RELP over TLS (`true`) or syslog over TLS (`false`). Defaults to `RELP_OUTPUT`.",
     )
-    relp_window_size: int = Field(
+    relp_window_size: Annotated[int, BeforeValidator(_not_bool)] = Field(
         default=1024,
         ge=1,
         description="RELP messages sent before the Forwarder waits for an acknowledgment. Caps the throughput at this many messages per round trip to Sekoia.io.",
     )
-    relp_sessions: int = Field(
+    relp_sessions: Annotated[int, BeforeValidator(_not_bool)] = Field(
         default=8,
         ge=1,
         description="RELP sessions the intake opens in parallel to drain a backlog. Messages sent in parallel sessions can reach Sekoia.io out of order.",
