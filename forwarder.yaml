@@ -1,0 +1,106 @@
+# Configuration reference of the Sekoia.io Forwarder.
+#
+# This file is the source of image/sekoia_concentrator/spec.py and docs/configuration.md.
+# After a change, regenerate them: uv run python scripts/generate_spec.py
+# tests/unit/test_spec.py fails while they are out of date.
+
+regions:
+  FRA1: intake.sekoia.io
+  FRA2: intake.fra2.sekoia.io
+  MCO1: intake.mco1.sekoia.io
+  UAE1: intake.uae1.sekoia.io
+  USA1: intake.usa1.sekoia.io
+  SGP1: intake.sgp1.sekoia.io
+
+# Environment variables of the container
+environment:
+  REGION:
+    type: region
+    default: FRA1
+    description: >-
+      Region of your Sekoia.io community, case-insensitive. `OTHER` sends the events to `ENDPOINT`.
+  ENDPOINT:
+    type: str
+    description: Host to send the events to. Required when `REGION` is `OTHER`, ignored otherwise.
+  MEMORY_MESSAGES:
+    type: int
+    default: 100000
+    minimum: 1
+    description: >-
+      Messages kept in memory, shared between the intakes that have no `queue_size`.
+  DISK_SPACE:
+    type: str
+    default: 32g
+    pattern: "^[0-9]+[kKmMgGtT]?$"
+    description: >-
+      Disk space each intake queue can use once its memory part is full, with an optional `k`, `m`, `g` or `t` suffix.
+  RELP_OUTPUT:
+    type: bool
+    default: false
+    description: >-
+      Send the events of the intakes without `relp_output` with RELP over TLS (port 11514) instead of syslog over
+      TLS (port 10514). Accepts `true`, `false`, `1`, `0`, `yes`, `no`, `on`, `off`.
+
+# Fields of each entry of `intakes` in intakes.yaml. An entry with `stats: true` sends the Forwarder's own
+# health metrics: it takes only the fields marked `stats`.
+intake:
+  name:
+    type: str
+    required: true
+    stats: true
+    description: >-
+      Name of the intake. Lowercased with spaces replaced by `_`, it names the rsyslog queue and files: it must be
+      unique.
+  intake_key:
+    type: str
+    required: true
+    stats: true
+    pattern: "^[a-zA-Z0-9]{16}"
+    description: Intake key of the intake in Sekoia.io.
+  protocol:
+    type: protocol
+    description: >-
+      How the sources send their events to the Forwarder: `tcp`, `udp` or `tls`, case-insensitive. Required except
+      with `stats`. `tls` needs a certificate in `/certs`.
+  port:
+    type: int
+    minimum: 1
+    maximum: 65535
+    description: >-
+      Port the Forwarder listens on for this intake. Required except with `stats`. Unique per transport: `tcp` and
+      `tls` intakes share the TCP ports.
+  queue_size:
+    type: int
+    minimum: 1
+    stats: true
+    description: Messages kept in memory for this intake, instead of its share of `MEMORY_MESSAGES`.
+  debug:
+    type: bool
+    default: false
+    description: Print every message the intake receives and sends.
+  relp_output:
+    type: bool
+    description: >-
+      Send the events of this intake with RELP over TLS (`true`) or syslog over TLS (`false`). Defaults to
+      `RELP_OUTPUT`.
+  relp_window_size:
+    type: int
+    default: 1024
+    minimum: 1
+    description: >-
+      RELP messages sent before the Forwarder waits for an acknowledgment. Caps the throughput at this many messages
+      per round trip to Sekoia.io.
+  relp_sessions:
+    type: int
+    default: 8
+    minimum: 1
+    description: >-
+      RELP sessions the intake opens in parallel to drain a backlog. Messages sent in parallel sessions can reach
+      Sekoia.io out of order.
+  stats:
+    type: bool
+    default: false
+    stats: true
+    description: >-
+      Send the Forwarder's health metrics to this intake, of the `Sekoia.io Forwarder Logs` format, instead of
+      receiving events.

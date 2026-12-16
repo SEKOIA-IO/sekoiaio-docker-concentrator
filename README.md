@@ -35,7 +35,7 @@ To be able to run the container you need:
 The `deploy` folder contains the two files needed to start the container with docker compose: `docker-compose.yml` and `intakes.yaml`. Copy them and adapt them to your setup. In versions 2.x, this folder was called `docker-compose`.
 
 ### intakes.yaml file
-The `intakes.yaml` file is used to tell Rsyslog what ports and intake keys to use.
+The `intakes.yaml` file is used to tell Rsyslog what ports and intake keys to use. [docs/configuration.md](docs/configuration.md) lists every field and environment variable. The Forwarder checks them at startup: an unknown field or an invalid value stops the container with an `ERROR:` line that names it.
 In the `intakes` key, specify:
 * a name (it has nothing to do with Sekoia.io, it can be a random value)
 * the protocol, tcp or udp
@@ -357,6 +357,12 @@ The unit tests run the configuration generator on the host, with its files in a 
 
 ```bash
 uv run pytest tests/unit --cov -n 0
+```
+
+The options are defined in [forwarder.yaml](forwarder.yaml), which generates `image/sekoia_concentrator/spec.py` and `docs/configuration.md`. After a change, regenerate them; the unit tests fail while they are stale:
+
+```bash
+uv run python scripts/generate_spec.py
 ```
 
 The code is checked with ruff, mypy and ty, as in CI:

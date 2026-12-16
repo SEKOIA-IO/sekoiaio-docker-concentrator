@@ -35,21 +35,6 @@ def intake(name: str = "Techno 1", port: int = 20516, **fields: object) -> dict:
     return {"name": name, "protocol": "tcp", "port": port, "intake_key": KEY, **fields}
 
 
-@pytest.mark.parametrize(
-    ("region", "custom_endpoint", "expected"),
-    [
-        (None, None, "intake.sekoia.io"),
-        ("FRA1", None, "intake.sekoia.io"),
-        ("fra2", None, "intake.fra2.sekoia.io"),
-        ("SGP1", None, "intake.sgp1.sekoia.io"),
-        ("other", "syslog.example.org", "syslog.example.org"),
-        ("OTHER", None, None),
-    ],
-)
-def test_endpoint_of_region(region, custom_endpoint, expected):
-    assert generator.endpoint_of_region(region, custom_endpoint) == expected
-
-
 def test_syslog_intake(paths, capsys, monkeypatch):
     monkeypatch.setenv("REGION", "FRA2")
     monkeypatch.setenv("MEMORY_MESSAGES", "1000")
@@ -111,9 +96,26 @@ def test_relp_output_env_is_the_default_and_intakes_override_it(paths, capsys, m
     assert 'type="omrelp"' not in (paths / "rsyslog.d" / "2_techno_2.conf").read_text()
 
 
-def test_relp_output_must_be_a_boolean(paths, capsys):
-    with pytest.raises(SystemExit, match="Intake 'Techno 1': relp_output must be a YAML boolean"):
+def test_relp_output_env_false_keeps_syslog(paths, capsys, monkeypatch):
+    monkeypatch.setenv("RELP_OUTPUT", "False")
+
+    generate(paths, [intake()], capsys)
+
+    assert 'type="omrelp"' not in (paths / "rsyslog.d" / "1_techno_1.conf").read_text()
+
+
+def test_invalid_configuration_stops_with_one_error_per_problem(paths, capsys, monkeypatch):
+    monkeypatch.setenv("REGION", "MARS")
+
+    with pytest.raises(SystemExit) as exit_info:
         generate(paths, [intake(relp_output="yes")], capsys)
+
+    assert exit_info.value.code == 1
+    out = capsys.readouterr().out.splitlines()
+    assert len(out) == 2
+    assert out[0].startswith("ERROR: environment variable REGION: Input should be ")
+    assert out[1] == "ERROR: intakes.yaml: intake 'Techno 1': relp_output: Input should be a valid boolean"
+    assert not list((paths / "rsyslog.d").iterdir())
 
 
 def test_invalid_intake_key_stops(paths, capsys):
@@ -121,13 +123,12 @@ def test_invalid_intake_key_stops(paths, capsys):
         generate(paths, [intake(intake_key="too-short")], capsys)
 
     assert exit_info.value.code == 1
-    expected = "ERROR: The Intake Key provided for Intake Name Techno 1 is incorrect. Exiting...\n"
+    expected = "ERROR: intakes.yaml: The Intake Key provided for Intake Name Techno 1 is incorrect.\n"
     assert capsys.readouterr().out == expected
 
 
-@pytest.mark.parametrize("stats", [True, "yes"])
-def test_stats_entry_configures_the_monitoring(paths, capsys, stats):
-    out = generate(paths, [{"name": "Forwarder Logs", "stats": stats, "intake_key": KEY}, intake()], capsys)
+def test_stats_entry_configures_the_monitoring(paths, capsys):
+    out = generate(paths, [{"name": "Forwarder Logs", "stats": True, "intake_key": KEY}, intake()], capsys)
 
     assert sorted(path.name for path in (paths / "rsyslog.d").iterdir()) == [
         "1_techno_1.conf",

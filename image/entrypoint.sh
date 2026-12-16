@@ -16,8 +16,8 @@ fi
 python3 -m sekoia_concentrator
 ret=$?
 if [ $ret -ne 0 ]; then
-    # If the the YAML is not as expected
-    echo -e "\n\nError in the file intakes.yaml. Verify is as expected and rerun the container."
+    # The generator printed one ERROR line per problem
+    echo -e "\nThe configuration is invalid: fix the errors above (options: https://github.com/SEKOIA-IO/sekoiaio-docker-concentrator/blob/main/docs/configuration.md) and restart the container."
     exit 1
 fi
 
