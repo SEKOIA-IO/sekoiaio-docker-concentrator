@@ -33,8 +33,8 @@ jobs:
       - name: ty
         run: uv run ty check
 
-      - name: Unit tests, 100% coverage
-        run: uv run pytest tests/unit --cov
+      - name: Unit tests (coverage must be 100%, see pyproject.toml)
+        run: uv run pytest tests/unit --cov -n 0
 
   tests:
     runs-on: ubuntu-latest

@@ -63,8 +63,9 @@ def test_syslog_intake(paths, capsys, monkeypatch):
     assert "StreamDriver.Mode" not in config
     assert 'target="intake.fra2.sekoia.io"' in config
     assert 'queue.size="500"' in config
+    assert 'queue.maxDiskSpace="10g"' in config
     assert "omrelp" not in config
-    assert (paths / "rsyslog.conf").read_text()
+    assert 'queue.maxDiskSpace="10g"' in (paths / "rsyslog.conf").read_text()
     assert out.startswith("Region: FRA2\nEndpoint: intake.fra2.sekoia.io\n\nThese Intakes have been set up\n")
     assert "Intake name: Techno 1\nProtocol: tcp\nPort: 20516\n" in out
     assert "Queue size: 500\nDisk space: 10g\nOutput: syslog over TCP/TLS\n" in out
@@ -145,6 +146,9 @@ def test_stats_entry_with_its_own_queue_size(paths, capsys):
     out = generate(paths, [{"name": "Forwarder", "stats": True, "intake_key": KEY, "queue_size": 42}], capsys)
 
     assert "Queue size: 42\n" in out
+    config = (paths / "rsyslog.d" / "stats_forwarder.conf").read_text()
+    assert 'queue.size="42"' in config
+    assert 'intake_key=\\"' + KEY in config
 
 
 def test_extended_conf_files_are_reported(paths, capsys):
