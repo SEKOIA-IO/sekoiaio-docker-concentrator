@@ -164,14 +164,12 @@ volumes:
 
 #### Trusted certificate authorities
 
-The Forwarder checks the certificate of the Sekoia.io intake against the certificate authorities of the system (`/etc/ssl/certs/ca-certificates.crt`), which each image build updates. To trust other authorities instead, for example behind a proxy that inspects TLS, mount a PEM file at `/SEKOIA-IO-intake.pem`: both the syslog and the RELP outputs then use only that file.
+The Forwarder checks the certificate of the Sekoia.io intake against the certificate authorities of the system (`/etc/ssl/certs/ca-certificates.crt`), which each image build updates. To trust other authorities, for example behind a proxy that inspects TLS, mount your own bundle over that file:
 
 ```yaml
 volumes:
-    - ./my-ca.pem:/SEKOIA-IO-intake.pem:ro
+    - ./my-ca-bundle.pem:/etc/ssl/certs/ca-certificates.crt:ro
 ```
-
-The container log shows the file in use (`CA file: ...`) at startup.
 
 #### Import a custom rsyslog configuration 
 

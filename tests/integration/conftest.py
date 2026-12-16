@@ -126,11 +126,10 @@ def render_config(
     env: dict[str, str] | None = None,
     validate: bool = False,
     command: str | None = None,
-    ca_file: Path | None = None,
 ) -> subprocess.CompletedProcess[str]:
     """Runs the configuration generator in the image and prints the generated rsyslog configuration.
 
-    With COMMAND, runs that shell command in the container instead. CA_FILE is mounted at /SEKOIA-IO-intake.pem.
+    With COMMAND, runs that shell command in the container instead.
     """
     intakes_file = tmp_path / "intakes.yaml"
     intakes_file.write_text(yaml.safe_dump({"intakes": intakes}))
@@ -139,14 +138,12 @@ def render_config(
     if validate:
         command += " >/dev/null && rsyslogd -N1"
     env_args = [arg for key, value in (env or {}).items() for arg in ("-e", f"{key}={value}")]
-    ca_args = ["-v", f"{ca_file}:/SEKOIA-IO-intake.pem:ro"] if ca_file else []
     return docker(
         "run",
         "--rm",
         "--network",
         "none",
         *env_args,
-        *ca_args,
         "-v",
         f"{intakes_file}:/intakes.yaml:ro",
         "-v",

@@ -23,7 +23,7 @@ def test_startup_log_shows_versions_and_limits(lab):
     assert "compiled with" not in logs
     assert f"librelp0 {librelp}\n" in logs
     assert "Open files limit: 4096 (soft), 8192 (hard)\n" in logs
-    assert "Region: FRA1\nEndpoint: intake.sekoia.io\nCA file: /etc/ssl/certs/ca-certificates.crt\n" in logs
+    assert "Region: FRA1\nEndpoint: intake.sekoia.io\n" in logs
 
 
 def test_startup_log_shows_the_region_and_its_endpoint(image, tmp_path):
