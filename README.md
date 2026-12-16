@@ -64,6 +64,10 @@ intakes:
 
 Set `relp_output: true` on an intake to forward its events using RELP over TLS on port 11514. Set `relp_output: false` to use syslog over TCP/TLS on port 10514, even when `RELP_OUTPUT` is enabled for the container. Intakes without this field follow the container's `RELP_OUTPUT` setting.
 
+RELP waits for the acknowledgment of its oldest messages once 1024 are in flight, so its throughput is at most about 1024 messages per round trip to Sekoia (about 4,000 messages per second at 200 ms). For a very busy intake on a high-latency link, raise it with `relp_window_size` on the intake.
+
+During a burst, a RELP intake opens up to 8 sessions in parallel to drain its queue, and goes back to one session about a minute after the queue is empty. Set `relp_sessions` on the intake to change this maximum. Messages sent in parallel sessions may reach Sekoia out of order.
+
 Add the field to the existing intake in `intakes.yaml`:
 
 ```yaml
@@ -196,9 +200,15 @@ volumes:
 #### Additional options
 
 ```yaml
+ulimits:
+  nofile:
+    soft: 65536
+    hard: 65536
 restart: always
 pull_policy: always
 ```
+
+* `ulimits.nofile`: the maximum number of files and connections the concentrator can keep open. Docker's default soft limit is 1024, and each intake uses several of them (listener, sender sessions, outbound connection, queue files). Once the limit is reached, the concentrator can no longer reconnect to Sekoia and stops forwarding until it is restarted.
 
 * `restart: always`: this line indicates to restart the concentrator everytime it stops. That means if it crashes, if you restart Docker or if you restart the host, the concentrator will start automatically.
 * `pull_policy: always`: docker compose will always try to pull the image from the registry and check if a new version is available for the tag specified.
@@ -317,3 +327,15 @@ docker build . -t sekoiaio-docker-concentrator:latest
 
 > [!IMPORTANT]
 > Be sure to adapt the `docker-compose.yml` accordingly and change `image: ghcr.io/sekoia-io/sekoiaio-docker-concentrator:x` by `image: sekoiaio-docker-concentrator:latest` if you use this method
+
+## Tests
+
+The tests run the image in Docker next to a fake Sekoia intake and syslog senders. They need Docker, OpenSSL and Python 3:
+
+```bash
+docker build -t sekoiaio-docker-concentrator:test .
+pip install -r tests/requirements.txt
+pytest
+```
+
+Set `CONCENTRATOR_IMAGE` to test another image, for example a published version. The tests also run on every pull request.
