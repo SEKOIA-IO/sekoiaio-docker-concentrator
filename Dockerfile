@@ -5,6 +5,8 @@
 FROM rsyslog/rsyslog-minimal:2026-10@sha256:1b2cd946cc590e38ffa189f6a01e38d49029dff92aabd8cb09968ef4a1063d1b
 
 USER root
+# The rsyslog packages come from Launchpad, which sometimes drops downloads
+RUN echo 'Acquire::Retries "5";' > /etc/apt/apt.conf.d/80-retries
 RUN apt-get update && apt-get upgrade -y && apt-get install -y \
     rsyslog-gnutls \
     rsyslog-relp \
