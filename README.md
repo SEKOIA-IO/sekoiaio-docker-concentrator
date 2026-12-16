@@ -4,7 +4,7 @@ The files in this repository are used to build and create a Docker container run
 
 To catch incoming events and apply the right intake key, this image processes each source on a specific TCP port.
 
-The build is based on Ubuntu 22.04 and will install all the required components.
+The build is based on the official rsyslog image (`rsyslog/rsyslog-minimal`, Ubuntu 24.04 with the rsyslog project's packages) and will install all the required components. Version 3.0.0 moved to this base; pin `2.7.13` to stay on the previous one.
 
 ## Prerequisites
 

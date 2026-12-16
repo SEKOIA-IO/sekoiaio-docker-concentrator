@@ -1,14 +1,22 @@
-FROM ubuntu:26.04
+# Official rsyslog image: Ubuntu LTS with the rsyslog project's own packages
+# (Adiscon PPA). apt-get upgrade picks up the latest rsyslog and librelp
+# published there at each build. Pinned by digest: Dependabot proposes each
+# new image as a pull request, which runs the tests.
+FROM rsyslog/rsyslog-minimal:2026-10@sha256:1b2cd946cc590e38ffa189f6a01e38d49029dff92aabd8cb09968ef4a1063d1b
 
-RUN apt-get update && apt-get install -y \
-    rsyslog \
+USER root
+# The rsyslog packages come from Launchpad, which sometimes drops downloads
+RUN echo 'Acquire::Retries "5";' > /etc/apt/apt.conf.d/80-retries
+RUN apt-get update && apt-get upgrade -y && apt-get install -y \
     rsyslog-gnutls \
     rsyslog-relp \
+    ca-certificates \
     gettext-base \
     python3 \
     python3-yaml \
     python3-jinja2 \
-    wget
+    wget \
+ && rm -rf /var/lib/apt/lists/*
 
 RUN wget -O /SEKOIA-IO-intake.pem https://app.sekoia.io/assets/files/SEKOIA-IO-intake.pem
 
@@ -21,7 +29,8 @@ ENV MEMORY_MESSAGES=100000
 ENV REGION=FRA1
 
 # Setting up Rsyslog
-RUN rm -rf /etc/rsyslog.d/50-default.conf
+# The configuration is generated at startup: drop the image's default one
+RUN rm -f /etc/rsyslog.d/*.conf
 
 COPY generate_config.py generate_config.py
 COPY rsyslog-imstats /etc/logrotate.d/rsyslog-imstats
