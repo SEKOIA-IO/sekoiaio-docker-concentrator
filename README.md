@@ -6,6 +6,29 @@ To catch incoming events and apply the right intake key, this image processes ea
 
 The build is based on the official rsyslog image (`rsyslog/rsyslog-minimal`, Ubuntu 24.04 with the rsyslog project's packages) and will install all the required components. Version 3.0.0 moved to this base; pin `2.7.13` to stay on the previous one.
 
+## Migrating from 2.x to 3.0
+
+Version 3.0 builds the Forwarder on the official rsyslog image, with the latest rsyslog and RELP releases, and checks its configuration at startup: a configuration that 2.x accepted can now stop the container. Check the following points before you set the image tag to `3.0.0`.
+
+| If your 2.x setup… | With 3.0 |
+| --- | --- |
+| Downloads `docker-compose.yml` or `intakes.yaml` from the `docker-compose/` folder of this repository | Download them from `deploy/`. |
+| Mounts a file at `/SEKOIA-IO-intake.pem` | It is no longer read. Mount your CA bundle over `/etc/ssl/certs/ca-certificates.crt`, see [Trusted certificate authorities](#trusted-certificate-authorities). |
+| Has a field in `intakes.yaml` that is misspelled or not in [docs/configuration.md](docs/configuration.md), or an invalid value | The container stops with one `ERROR:` line per problem. Fix each one. |
+| Sets `RELP_OUTPUT` to anything else than `true`, `false`, `1`, `0`, `yes`, `no`, `on` or `off` | Use `true` to send with RELP. `RELP_OUTPUT=false` now means syslog. |
+| Sets `DISK_SPACE` with another unit than `k`, `m`, `g`, `t`, `p` or `e` (such as `180GB`) | Use `180g`. |
+| Adds rsyslog configuration in `/extended_conf`, or builds its own image `FROM` this one | Test it on 3.0 first: rsyslog is a newer version, and the image no longer contains `wget`. |
+
+To check your configuration without starting the Forwarder, run this from the folder of your `docker-compose.yml`, with the image tag set to `3.0.0`. It prints the startup log, or the errors, and exits:
+
+```bash
+sudo docker compose run --rm rsyslog true
+```
+
+Upgrade once the disk queues are empty (`./disk_queue` holds no `sekoia_*` file), so that 3.0 does not have to read queue files written by 2.x. To go back, set the tag to `2.7.13` and recreate the container.
+
+The full list of changes is in the [CHANGELOG](CHANGELOG.md#300).
+
 ## Prerequisites
 
 To be able to run the container you need:
