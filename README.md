@@ -13,19 +13,22 @@ Version 3.0 builds the Forwarder on the official rsyslog image, with the latest 
 | If your 2.x setup… | With 3.0 |
 | --- | --- |
 | Downloads `docker-compose.yml` or `intakes.yaml` from the `docker-compose/` folder of this repository | Download them from `deploy/`. |
-| Mounts a file at `/SEKOIA-IO-intake.pem` | It is no longer read. Mount your CA bundle over `/etc/ssl/certs/ca-certificates.crt`, see [Trusted certificate authorities](#trusted-certificate-authorities). |
-| Has a field in `intakes.yaml` that is misspelled or not in [docs/configuration.md](docs/configuration.md), or an invalid value | The container stops with one `ERROR:` line per problem. Fix each one. |
+| Starts without mounting an `intakes.yaml` | The image no longer ships one: mount yours at `/intakes.yaml`. |
+| Mounts a file at `/SEKOIA-IO-intake.pem` | It is no longer read. Mount a CA bundle over `/etc/ssl/certs/ca-certificates.crt`, see [Trusted certificate authorities](#trusted-certificate-authorities). It replaces the bundle of the image: it must also hold the public root certificates. |
+| Has in `intakes.yaml` a field that is misspelled or not in [docs/configuration.md](docs/configuration.md), an invalid value, a quoted boolean (`debug: "True"`), an intake without `protocol` or `port`, a `stats` entry with other fields than `name`, `intake_key`, `queue_size` and `stats`, or two intakes with the same name or port | The container stops with one `ERROR:` line per problem. Fix each one. |
+| Sets `REGION` to an unknown value, or `REGION=OTHER` without `ENDPOINT` | The container stops: 2.x sent to FRA1 instead. |
 | Sets `RELP_OUTPUT` to anything else than `true`, `false`, `1`, `0`, `yes`, `no`, `on` or `off` | Use `true` to send with RELP. `RELP_OUTPUT=false` now means syslog. |
 | Sets `DISK_SPACE` with another unit than `k`, `m`, `g`, `t`, `p` or `e` (such as `180GB`) | Use `180g`. |
+| Does not set `DISK_SPACE` | Each queue is capped at 32g on disk: 2.x set no cap. Set `DISK_SPACE` to the space you have. |
 | Adds rsyslog configuration in `/extended_conf`, or builds its own image `FROM` this one | Test it on 3.0 first: rsyslog is a newer version, and the image no longer contains `wget`. |
 
-To check your configuration without starting the Forwarder, run this from the folder of your `docker-compose.yml`, with the image tag set to `3.0.0`. It prints the startup log, or the errors, and exits:
+To check your configuration without starting the Forwarder, run this from the folder of your `docker-compose.yml`, with the image tag set to `3.0.0`. It prints the startup log or the errors, then lets rsyslog check the configuration, including `/extended_conf`, and exits:
 
 ```bash
-sudo docker compose run --rm rsyslog true
+sudo docker compose run --rm rsyslog rsyslogd -N1
 ```
 
-Upgrade once the disk queues are empty (`./disk_queue` holds no `sekoia_*` file), so that 3.0 does not have to read queue files written by 2.x. To go back, set the tag to `2.7.13` and recreate the container.
+Upgrade once the disk queues are empty (`./disk_queue` holds no `sekoia_*` file): reading queue files written by another rsyslog version is not tested, in either direction. To go back, wait for the queues to empty again, set the tag to `2.7.13` and recreate the container.
 
 The full list of changes is in the [CHANGELOG](CHANGELOG.md#300).
 
