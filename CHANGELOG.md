@@ -2,9 +2,13 @@
 
 All notable changes with sekoiaio concentrator will be documented in this file.
 
-## [Unreleased]
+## [2.7.13]
 
 - Print at startup the Forwarder version, the rsyslog version, the versions of the rsyslog, RELP and TLS packages, the open-file limit (soft and hard), the region and the endpoint. The version comes from the new `VERSION` file, which the release workflow also reads for the image tag, so the tag and the version the container reports cannot drift apart.
+
+## [2.7.12]
+
+- Fix events lost during an intake outage on RELP outputs since 2.7.11. Up to 8 queue workers each held a batch of up to 1024 messages while waiting for the intake, so the queue was full before rsyslog started spooling to disk, and every new message from a UDP source was dropped (a TCP source was held back instead). The batch size of RELP queues now scales with the queue size and the number of sessions, so the queue spills to disk again.
 
 ## [2.7.11]
 

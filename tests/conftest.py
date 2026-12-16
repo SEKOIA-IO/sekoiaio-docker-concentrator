@@ -17,6 +17,7 @@ import yaml
 IMAGE = os.environ.get("CONCENTRATOR_IMAGE", "sekoiaio-docker-concentrator:test")
 HELPERS = Path(__file__).parent / "helpers"
 INTAKE_HOST = "intake.sekoia.io"  # endpoint of the default region, FRA1
+RELP_HOST = f"relp.{INTAKE_HOST}"
 
 
 def docker(*args: str, check: bool = True) -> subprocess.CompletedProcess[str]:
@@ -57,7 +58,7 @@ def certs(tmp_path_factory: pytest.TempPathFactory) -> Path:
             "-keyout", "ca.key", "-out", "ca.crt")
     openssl("req", "-newkey", "rsa:2048", "-nodes", "-subj", f"/CN={INTAKE_HOST}",
             "-keyout", "intake.key", "-out", "intake.csr")
-    (directory / "intake.ext").write_text(f"subjectAltName=DNS:{INTAKE_HOST}\n")
+    (directory / "intake.ext").write_text(f"subjectAltName=DNS:{INTAKE_HOST},DNS:{RELP_HOST}\n")
     openssl("x509", "-req", "-in", "intake.csr", "-CA", "ca.crt", "-CAkey", "ca.key", "-CAcreateserial",
             "-days", "2", "-extfile", "intake.ext", "-out", "intake.crt")
     openssl("req", "-x509", "-newkey", "rsa:2048", "-nodes", "-days", "2", "-subj", "/CN=forwarder",
@@ -97,12 +98,40 @@ class Lab:
     forwarder: str = ""
 
     def start(self) -> None:
-        docker("network", "create", self.name)
+        # Internal: no route out of the lab, so a Forwarder can never reach the real intake
+        docker("network", "create", "--internal", self.name)
         intake = self._run("intake", "--network-alias", INTAKE_HOST, "-v", f"{self.certs}:/certs:ro",
                            "-v", f"{HELPERS}:/helpers:ro", "--entrypoint", "python3", self.image,
                            "-u", "/helpers/fake_intake.py")
         wait_for(lambda: "LISTEN" in docker("logs", intake).stdout, 30, message="the fake intake")
         self.intake = intake
+
+    def start_relp_intake(self) -> None:
+        """Starts a fake RELP intake: rsyslog with imrelp over TLS, printing each message it receives."""
+        self.relp_intake = self._run("relp-intake", "--network-alias", RELP_HOST, "-v", f"{self.certs}:/certs:ro",
+                                     "-v", f"{HELPERS}:/helpers:ro", "--entrypoint", "rsyslogd", self.image,
+                                     "-n", "-f", "/helpers/relp_intake.conf", "-i", "/tmp/rsyslogd.pid")
+        self.wait_relp_intake()
+
+    def wait_relp_intake(self) -> None:
+        script = "awk '$2 ~ /:2CFA$/ && $4 == \"0A\"' /proc/net/tcp /proc/net/tcp6"
+        wait_for(lambda: docker("exec", self.relp_intake, "sh", "-c", script, check=False).stdout.strip(), 30,
+                 message="the fake RELP intake to listen")
+
+    def stop_relp_intake(self) -> None:
+        """Takes the RELP intake down: its name still resolves, to a container that refuses connections."""
+        docker("stop", "-t", "0", self.relp_intake)
+        self.relp_intake_down = self._run("relp-intake-down", "--network-alias", RELP_HOST, "--entrypoint", "sleep",
+                                          self.image, "infinity")
+
+    def restart_relp_intake(self) -> None:
+        docker("rm", "-f", self.relp_intake_down)
+        docker("start", self.relp_intake)
+        self.wait_relp_intake()
+
+    def relp_frames(self) -> list[str]:
+        return [line[len("FRAME "):] for line in docker("logs", self.relp_intake).stdout.splitlines()
+                if line.startswith("FRAME ")]
 
     def stop(self) -> None:
         for container in self.containers:
@@ -122,6 +151,7 @@ class Lab:
         ulimit_args = ["--ulimit", f"nofile={ulimit}"] if ulimit else []
         self.forwarder = self._run("forwarder", *ulimit_args, "-v", f"{intakes_file}:/intakes.yaml:ro",
                                    "-v", f"{self.certs}/ca.crt:/SEKOIA-IO-intake.pem:ro",
+                                   "-v", f"{self.certs}/ca.crt:/etc/ssl/certs/ca-certificates.crt:ro",
                                    "-v", f"{self.certs}:/certs:ro", self.image)
         for intake in intakes:
             if "port" in intake:

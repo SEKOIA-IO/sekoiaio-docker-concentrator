@@ -2,11 +2,14 @@
 
 Usage: sender.py HOST PROTOCOL PORTS COUNT TAG [HOLD_SECONDS]
 
+With RATE in the environment, sends at most RATE lines per second to each port.
+
 PROTOCOL is tcp, udp or tls; PORTS is a comma-separated list. Sends COUNT lines
 "<TAG> <n>" to each port. With HOLD_SECONDS, keeps the connections open and idle
 for that long, sends COUNT more lines "<TAG>-after-hold <n>", then waits forever.
 """
 
+import os
 import socket
 import ssl
 import sys
@@ -16,6 +19,7 @@ host, protocol, ports_arg, count_arg, tag = sys.argv[1:6]
 ports = [int(port) for port in ports_arg.split(",")]
 count = int(count_arg)
 hold_seconds = float(sys.argv[6]) if len(sys.argv) > 6 else None
+rate = float(os.environ.get("RATE", 0))
 
 
 def connect(port: int) -> socket.socket:
@@ -41,8 +45,11 @@ def connect(port: int) -> socket.socket:
 
 def send(sockets: dict[int, socket.socket], label: str) -> None:
     for sock in sockets.values():
+        start = time.monotonic()
         for n in range(1, count + 1):
             sock.sendall(f"<14>Dec 11 10:00:00 testhost testapp: {label} {n}\n".encode())
+            if rate and (delay := start + n / rate - time.monotonic()) > 0:
+                time.sleep(delay)
 
 
 sockets = {port: connect(port) for port in ports}
