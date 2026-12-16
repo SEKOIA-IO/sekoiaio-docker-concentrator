@@ -32,10 +32,9 @@ required-version = ">=0.13"
 
 [tool.pytest.ini_options]
 minversion = "9.0"
-# The integration tests mostly wait on containers: run them in parallel. conftest.py orders the
-# tests so that each worker starts with at most one slow test
-addopts = "-ra -n 8"
-markers = ["slow: takes a minute or more; run first so that the slow tests run in parallel"]
+# The integration tests mostly wait on containers: run them in parallel. Each test file goes to one
+# worker, so the two slow tests (test_relp.py, test_sessions.py) run at the same time
+addopts = "-ra -n 8 --dist loadfile"
 testpaths = ["tests"]
 
 [tool.coverage.report]

@@ -39,18 +39,6 @@ def wait_for(condition, timeout: float, interval: float = 1.0, message: str = "c
         time.sleep(interval)
 
 
-def pytest_collection_modifyitems(items: list[pytest.Item]) -> None:
-    """Starts each slow test at once, on its own worker.
-
-    pytest-xdist hands each worker two consecutive tests to start with: put each slow test
-    first in its pair, the other one fast.
-    """
-    slow = [item for item in items if item.get_closest_marker("slow")]
-    fast = [item for item in items if not item.get_closest_marker("slow")]
-    paired = [test for pair in zip(slow, fast, strict=False) for test in pair]
-    items[:] = paired + slow[len(fast) :] + fast[len(slow) :]
-
-
 @pytest.fixture(scope="session")
 def image() -> str:
     if docker("image", "inspect", IMAGE, check=False).returncode != 0:

@@ -5,15 +5,15 @@ keepalive, each one holds a file descriptor forever, until the container reaches
 open-file limit and the Forwarder can no longer reconnect to the intake.
 """
 
-import pytest
 from conftest import intake_key, wait_for
 
 PORTS = [20516, 20517, 20518, 20519, 20520]
 KEEPALIVE_DEADLINE = 150  # keepalive closes a dead session after 60 s idle + 3 probes 10 s apart
-LIVE_IDLE = 100  # longer than keepalive takes to close a dead session (90 s)
+# The live sender starts idling a few seconds before the crash: it stays idle well past the
+# 90 s keepalive takes to close the crashed sender's sessions
+LIVE_IDLE = 120
 
 
-@pytest.mark.slow
 def test_sessions_of_a_vanished_sender_are_closed_and_live_ones_kept(lab):
     lab.start_forwarder(
         [
@@ -34,6 +34,6 @@ def test_sessions_of_a_vanished_sender_are_closed_and_live_ones_kept(lab):
         interval=5,
         message="the crashed sender's sessions to be closed",
     )
-    # The live sender stayed idle as long: its sessions are still open and deliver
+    # The live sender stayed idle longer: its sessions are still open and deliver
     lab.wait_frames(lambda frame: "] live-after-hold 1" in frame, expected=len(PORTS), timeout=60)
     assert live in lab.containers
