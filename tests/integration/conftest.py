@@ -41,7 +41,7 @@ def wait_for(condition, timeout: float, interval: float = 1.0, message: str = "c
 @pytest.fixture(scope="session")
 def image() -> str:
     if docker("image", "inspect", IMAGE, check=False).returncode != 0:
-        pytest.fail(f"image {IMAGE} not found: build it with `docker build -t {IMAGE} .`")
+        pytest.fail(f"image {IMAGE} not found: build it with `docker build -f image/Dockerfile -t {IMAGE} .`")
     return IMAGE
 
 
@@ -69,14 +69,14 @@ def certs(tmp_path_factory: pytest.TempPathFactory) -> Path:
 
 def render_config(image: str, tmp_path: Path, intakes: list[dict], env: dict[str, str] | None = None,
                   validate: bool = False, command: str | None = None) -> subprocess.CompletedProcess[str]:
-    """Runs generate_config.py in the image and prints the generated rsyslog configuration.
+    """Runs the configuration generator in the image and prints the generated rsyslog configuration.
 
     With COMMAND, runs that shell command in the container instead.
     """
     intakes_file = tmp_path / "intakes.yaml"
     intakes_file.write_text(yaml.safe_dump({"intakes": intakes}))
     intakes_file.chmod(0o644)
-    command = command or "python3 generate_config.py >/dev/null && cat /etc/rsyslog.conf /etc/rsyslog.d/*.conf"
+    command = command or "python3 -m sekoia_concentrator >/dev/null && cat /etc/rsyslog.conf /etc/rsyslog.d/*.conf"
     if validate:
         command += " >/dev/null && rsyslogd -N1"
     env_args = [arg for key, value in (env or {}).items() for arg in ("-e", f"{key}={value}")]

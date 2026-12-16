@@ -3,8 +3,13 @@
 echo "Starting Entrypoint"
 echo ""
 
+if [ ! -f /intakes.yaml ]; then
+    echo "ERROR: /intakes.yaml is missing. Mount your intakes.yaml at /intakes.yaml (see the deploy folder)."
+    exit 1
+fi
+
 # Parse yaml intake file
-python3 generate_config.py
+python3 -m sekoia_concentrator
 ret=$?
 if [ $ret -ne 0 ]; then
     # If the the YAML is not as expected

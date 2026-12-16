@@ -2,9 +2,12 @@
 
 import os
 import re
+from pathlib import Path
 
 import yaml
 from jinja2 import Environment, FileSystemLoader
+
+TEMPLATES = FileSystemLoader(Path(__file__).parent / "templates")
 
 
 def is_intake_key(intake_key: str) -> re.Match[str] | None:
@@ -26,17 +29,17 @@ def activate_monitoring(item: dict[str, str]) -> None:
 # Generate main rsyslog config file
 filename = "/etc/rsyslog.conf"
 with open(filename, "w") as f:
-        f.write(Environment(loader=FileSystemLoader(".")).get_template("rsyslog.conf").render(env=os.environ))
+        f.write(Environment(loader=TEMPLATES).get_template("rsyslog.conf.j2").render(env=os.environ))
 
 # Open input config file
-with open("intakes.yaml", "r") as fyaml:
+with open("/intakes.yaml", "r") as fyaml:
     data = yaml.safe_load(fyaml)
 
 # Load jinja template
-template = Environment(loader=FileSystemLoader(".")).get_template("template.j2")
-template_tls = Environment(loader=FileSystemLoader(".")).get_template("template_tls.j2")
-template_stats = Environment(loader=FileSystemLoader(".")).get_template(
-    "stats_template.j2"
+template = Environment(loader=TEMPLATES).get_template("intake.conf.j2")
+template_tls = Environment(loader=TEMPLATES).get_template("intake_tls.conf.j2")
+template_stats = Environment(loader=TEMPLATES).get_template(
+    "stats.conf.j2"
 )
 
 # Identify the region

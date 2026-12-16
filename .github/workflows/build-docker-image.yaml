@@ -22,7 +22,7 @@ jobs:
     - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
 
     - name: Build the image
-      run: docker build -t sekoiaio-docker-concentrator:test .
+      run: docker build -f image/Dockerfile -t sekoiaio-docker-concentrator:test .
 
     - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
       with:

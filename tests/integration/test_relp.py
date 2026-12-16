@@ -13,7 +13,7 @@ def test_startup_log_shows_each_intake_output_and_relp_window(image, tmp_path):
          "relp_window_size": 4096},
     ]
 
-    result = render_config(image, tmp_path, intakes, command="python3 generate_config.py")
+    result = render_config(image, tmp_path, intakes, command="python3 -m sekoia_concentrator")
 
     assert result.returncode == 0, result.stderr
     assert "Intake name: plain\n" in result.stdout

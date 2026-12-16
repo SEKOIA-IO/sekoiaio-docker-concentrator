@@ -31,8 +31,8 @@ To be able to run the container you need:
   * **`SGP1`** intake.sgp1.sekoia.io on port 10514 
   
 
-## Docker-compose folder
-The docker-compose folder contains the two files needed to start the container with docker compose: `docker-compose.yml` and `intakes.yaml`
+## Deploy folder
+The `deploy` folder contains the two files needed to start the container with docker compose: `docker-compose.yml` and `intakes.yaml`. Copy them and adapt them to your setup. In versions 2.x, this folder was called `docker-compose`.
 
 ### intakes.yaml file
 The `intakes.yaml` file is used to tell Rsyslog what ports and intake keys to use.
@@ -322,7 +322,7 @@ If you don't want to use the image available at `ghcr.io/sekoia-io/sekoiaio-dock
 
 To build the image:
 ```bash
-docker build . -t sekoiaio-docker-concentrator:latest
+docker build -f image/Dockerfile -t sekoiaio-docker-concentrator:latest .
 ```
 
 > [!IMPORTANT]
@@ -333,7 +333,7 @@ docker build . -t sekoiaio-docker-concentrator:latest
 The tests run the image in Docker next to a fake Sekoia intake and syslog senders. They need Docker, OpenSSL and Python 3:
 
 ```bash
-docker build -t sekoiaio-docker-concentrator:test .
+docker build -f image/Dockerfile -t sekoiaio-docker-concentrator:test .
 pip install -r tests/requirements.txt
 pytest
 ```

@@ -27,14 +27,11 @@ ENV REGION=FRA1
 # The configuration is generated at startup: drop the image's default one
 RUN rm -f /etc/rsyslog.d/*.conf
 
-COPY generate_config.py generate_config.py
-COPY rsyslog-imstats /etc/logrotate.d/rsyslog-imstats
-COPY rsyslog.conf rsyslog.conf
-COPY entrypoint.sh entrypoint.sh
-COPY intakes.yaml intakes.yaml
-COPY template.j2 template.j2
-COPY template_tls.j2 template_tls.j2
-COPY stats_template.j2 stats_template.j2
+# Built from the repository root: docker build -f image/Dockerfile .
+COPY image/logrotate/rsyslog-imstats /etc/logrotate.d/rsyslog-imstats
+COPY image/entrypoint.sh entrypoint.sh
+COPY image/sekoia_concentrator /app/sekoia_concentrator
+ENV PYTHONPATH=/app
 
 RUN chmod +x entrypoint.sh
 

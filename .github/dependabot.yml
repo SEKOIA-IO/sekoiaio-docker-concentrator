@@ -13,6 +13,6 @@ updates:
         applies-to: version-updates
         patterns: ["*"]
   - package-ecosystem: "docker"
-    directory: "/"
+    directory: "/image"
     schedule:
       interval: "weekly"
