@@ -1,8 +1,8 @@
 # Official rsyslog image: Ubuntu LTS with the rsyslog project's own packages
 # (Adiscon PPA). apt-get upgrade picks up the latest rsyslog and librelp
-# published there at each build.
-ARG RSYSLOG_IMAGE=rsyslog/rsyslog-minimal:2026-10
-FROM ${RSYSLOG_IMAGE}
+# published there at each build. Pinned by digest: Dependabot proposes each
+# new image as a pull request, which runs the tests.
+FROM rsyslog/rsyslog-minimal:2026-10@sha256:1b2cd946cc590e38ffa189f6a01e38d49029dff92aabd8cb09968ef4a1063d1b
 
 USER root
 RUN apt-get update && apt-get upgrade -y && apt-get install -y \

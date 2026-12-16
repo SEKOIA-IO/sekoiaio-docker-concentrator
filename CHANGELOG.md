@@ -5,6 +5,7 @@ All notable changes with sekoiaio concentrator will be documented in this file.
 ## [Unreleased]
 
 - **Breaking:** the image is built on the official rsyslog image (`rsyslog/rsyslog-minimal`, Ubuntu 24.04 with the rsyslog project's packages) instead of `ubuntu:26.04`. Each build upgrades rsyslog and librelp to the latest release of the project (rsyslog 8.2612.1 and librelp 2.0.0 today, instead of 8.2512.0 and 1.12.0).
+- The base image is pinned by digest and updated by Dependabot pull requests. The weekly build runs the integration tests on the new image and publishes it only if they pass.
 - Give the RELP output an explicit CA bundle (`tls.cacert`, the system bundle): librelp 1.14 and later no longer fall back on the system CA store, and refuse every RELP connection without it.
 
 ## [2.7.11]
