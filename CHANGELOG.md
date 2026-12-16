@@ -2,6 +2,12 @@
 
 All notable changes with sekoiaio concentrator will be documented in this file.
 
+## [2.7.14]
+
+- Fix `RELP_OUTPUT=false` turning RELP on: any non-empty value did, including `false`, `0` and `no`. Outside FRA1, which has no RELP endpoint, nothing was sent. The environment variables are now read with pydantic-settings: `RELP_OUTPUT` takes `true`, `false`, `1`, `0`, `yes`, `no`, `on` or `off`, in any case, and an empty value means `false`. `relp_output` in `intakes.yaml` still overrides it for its intake.
+- An invalid `RELP_OUTPUT` (such as `enabled`) or `MEMORY_MESSAGES` (not a number, or below 1) now stops the container with an `ERROR: environment variable …` line. `RELP_OUTPUT=enabled` used to turn RELP on, and an invalid `MEMORY_MESSAGES` ended in a traceback.
+- An empty `DISK_SPACE` (`DISK_SPACE=` in the compose file) now means the default 32g: it rendered an empty `queue.maxDiskSpace`.
+
 ## [2.7.13]
 
 - Print at startup the Forwarder version, the rsyslog version, the versions of the rsyslog, RELP and TLS packages, the open-file limit (soft and hard), the region and the endpoint. The version comes from the new `VERSION` file, which the release workflow also reads for the image tag, so the tag and the version the container reports cannot drift apart.

@@ -97,3 +97,52 @@ def test_invalid_intake_key_stops_the_container(image, tmp_path):
     assert result.returncode == 1
     assert "The Intake Key provided for Intake Name a is incorrect" in result.stdout
     assert "rsyslog started" not in result.stdout
+
+
+TCP_INTAKE = {"name": "a", "protocol": "tcp", "port": 20516, "intake_key": intake_key(1)}
+
+
+@pytest.mark.parametrize(
+    ("value", "relp"),
+    [
+        ("true", True), ("True", True), ("1", True), ("yes", True), ("on", True),
+        ("false", False), ("False", False), ("0", False), ("no", False), ("off", False), ("", False),
+    ],
+)
+def test_relp_output_env_is_parsed_as_a_boolean(image, tmp_path, value, relp):
+    result = render_config(image, tmp_path, [TCP_INTAKE], {"RELP_OUTPUT": value})
+
+    assert result.returncode == 0, result.stdout + result.stderr
+    assert ('type="omrelp"' in result.stdout) is relp
+    assert ('type="omfwd"' in result.stdout) is not relp
+
+
+@pytest.mark.parametrize(("env_value", "intake_value"), [("true", False), ("false", True)])
+def test_relp_output_of_an_intake_overrides_the_env(image, tmp_path, env_value, intake_value):
+    result = render_config(image, tmp_path, [{**TCP_INTAKE, "relp_output": intake_value}], {"RELP_OUTPUT": env_value})
+
+    assert result.returncode == 0, result.stdout + result.stderr
+    assert ('type="omrelp"' in result.stdout) is intake_value
+
+
+@pytest.mark.parametrize(
+    ("env", "error"),
+    [
+        ({"RELP_OUTPUT": "enabled"}, "ERROR: environment variable RELP_OUTPUT: Input should be a valid boolean"),
+        ({"MEMORY_MESSAGES": "lots"}, "ERROR: environment variable MEMORY_MESSAGES: Input should be a valid integer"),
+        ({"MEMORY_MESSAGES": "0"}, "ERROR: environment variable MEMORY_MESSAGES: Input should be greater than or equal to 1"),
+    ],
+)
+def test_invalid_environment_stops_the_container(image, tmp_path, env, error):
+    result = render_config(image, tmp_path, [TCP_INTAKE], env, command="/entrypoint.sh echo rsyslog started")
+
+    assert result.returncode == 1
+    assert error in result.stdout
+    assert "rsyslog started" not in result.stdout
+
+
+def test_empty_disk_space_takes_the_default(image, tmp_path):
+    result = render_config(image, tmp_path, [TCP_INTAKE], {"DISK_SPACE": ""})
+
+    assert result.returncode == 0, result.stdout + result.stderr
+    assert result.stdout.count('queue.maxDiskSpace="32g"') == 2  # main queue + intake
