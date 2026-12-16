@@ -31,10 +31,14 @@ jobs:
         username: ${{ github.repository_owner }}
         password: ${{ secrets.GITHUB_TOKEN }}
 
+    - name: Read the version
+      id: version
+      run: echo "version=$(cat VERSION)" >> "$GITHUB_OUTPUT"
+
     - name: Push to GitHub Packages
       uses: docker/build-push-action@d08e5c354a6adb9ed34480a06d141179aa583294 # v7.0.0
       with:
         push: true
         tags: |
           ghcr.io/sekoia-io/sekoiaio-docker-concentrator:latest
-          ghcr.io/sekoia-io/sekoiaio-docker-concentrator:2.7.12
+          ghcr.io/sekoia-io/sekoiaio-docker-concentrator:${{ steps.version.outputs.version }}

@@ -191,6 +191,10 @@ class Lab:
                         len(matching) >= expected and matching, timeout,
                         message=f"{expected} frames at the intake")
 
+    def logs(self, container: str | None = None) -> str:
+        result = docker("logs", container or self.forwarder)
+        return result.stdout + result.stderr
+
     def open_files(self) -> int:
         return int(docker("exec", self.forwarder, "sh", "-c", "ls /proc/1/fd | wc -l").stdout)
 

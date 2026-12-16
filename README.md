@@ -297,6 +297,11 @@ To start (and create if needed) the container in interactive mode:
 sudo docker compose up
 ```
 
+At startup, the container log shows the Forwarder version, the rsyslog, RELP and TLS package versions, the open-file limit (soft and hard), the region, the endpoint, and the queue size and disk space of each intake. Include it when you contact the support:
+```bash
+sudo docker compose logs | head -n 40
+```
+
 To view container logs when using the Debug variable:
 ```bash
 sudo docker compose logs
