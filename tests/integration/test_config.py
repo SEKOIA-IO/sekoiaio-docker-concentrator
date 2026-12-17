@@ -112,3 +112,38 @@ def test_invalid_intake_key_stops_the_container(image, tmp_path):
     assert result.returncode == 1
     assert "The Intake Key provided for Intake Name a is incorrect" in result.stdout
     assert "rsyslog started" not in result.stdout
+
+
+TLS_AND_RELP = [
+    {"name": "tls output", "protocol": "tcp", "port": 20516, "intake_key": intake_key(1)},
+    {"name": "relp output", "protocol": "tcp", "port": 20517, "intake_key": intake_key(2), "relp_output": True},
+]
+
+
+def test_outputs_trust_the_system_bundle_by_default(image, tmp_path):
+    result = render_config(image, tmp_path, TLS_AND_RELP)
+
+    assert result.returncode == 0, result.stderr
+    assert 'defaultNetstreamDriverCAFile="/etc/ssl/certs/ca-certificates.crt"' in result.stdout
+    # The RELP output already used it (#66): guards against a regression
+    assert 'tls.cacert="/etc/ssl/certs/ca-certificates.crt"' in result.stdout
+    assert "SEKOIA-IO-intake.pem" not in result.stdout
+
+
+def test_outputs_trust_a_mounted_ca_file(image, certs, tmp_path):
+    ca_file = tmp_path / "custom-ca.pem"
+    ca_file.write_bytes((certs / "ca.crt").read_bytes())
+    ca_file.chmod(0o644)
+
+    result = render_config(image, tmp_path, TLS_AND_RELP, ca_file=ca_file)
+
+    assert result.returncode == 0, result.stderr
+    assert 'defaultNetstreamDriverCAFile="/SEKOIA-IO-intake.pem"' in result.stdout
+    assert 'tls.cacert="/SEKOIA-IO-intake.pem"' in result.stdout
+    assert "ca-certificates.crt" not in result.stdout
+
+
+def test_image_ships_no_ca_file_of_its_own(image, tmp_path):
+    result = render_config(image, tmp_path, TLS_AND_RELP, command="test ! -e /SEKOIA-IO-intake.pem")
+
+    assert result.returncode == 0

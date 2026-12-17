@@ -13,6 +13,9 @@ INTAKES_FILE = Path("/intakes.yaml")
 RSYSLOG_CONF = Path("/etc/rsyslog.conf")
 RSYSLOG_D = Path("/etc/rsyslog.d")
 EXTENDED_CONF = Path("/extended_conf")
+# Certificate authorities that sign the intake: a file the customer mounts, else the system bundle
+CUSTOM_CA_FILE = Path("/SEKOIA-IO-intake.pem")
+SYSTEM_CA_FILE = Path("/etc/ssl/certs/ca-certificates.crt")
 REGIONS_WITH_OWN_ENDPOINT = ("fra2", "mco1", "uae1", "usa1", "sgp1")
 INTAKE_KEY = re.compile("^[a-zA-Z0-9]{16}")
 
@@ -48,7 +51,8 @@ def write_stats_config(item: dict[str, Any], report: list[str]) -> None:
 
 
 def main() -> None:
-    RSYSLOG_CONF.write_text(TEMPLATES.get_template("rsyslog.conf.j2").render(env=os.environ))
+    ca_file = CUSTOM_CA_FILE if CUSTOM_CA_FILE.exists() else SYSTEM_CA_FILE
+    RSYSLOG_CONF.write_text(TEMPLATES.get_template("rsyslog.conf.j2").render(env=os.environ, ca_file=ca_file))
 
     with INTAKES_FILE.open() as intakes_file:
         data = yaml.safe_load(intakes_file)
@@ -59,6 +63,7 @@ def main() -> None:
     report = [
         f"Region: {os.getenv('REGION')}",
         f"Endpoint: {endpoint}",
+        f"CA file: {ca_file}",
         "",
         "These Intakes have been set up",
         "-----------------------------",
@@ -118,7 +123,7 @@ def main() -> None:
         report.append("")
 
         template = "intake_tls.conf.j2" if item["protocol"].lower() == "tls" else "intake.conf.j2"
-        config = TEMPLATES.get_template(template).render(item, env=os.environ)
+        config = TEMPLATES.get_template(template).render(item, env=os.environ, ca_file=ca_file)
         (RSYSLOG_D / f"{number}_{item['name']}.conf").write_text(config)
         number += 1
 

@@ -32,10 +32,7 @@ RUN apt-get update && apt-get upgrade -y && apt-get install -y \
     rsyslog-relp \
     ca-certificates \
     gettext-base \
-    wget \
  && rm -rf /var/lib/apt/lists/*
-
-RUN wget -O /SEKOIA-IO-intake.pem https://app.sekoia.io/assets/files/SEKOIA-IO-intake.pem
 
 # Version shown at startup; the build workflow also reads it for the image tag
 COPY VERSION /VERSION

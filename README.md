@@ -162,6 +162,17 @@ volumes:
 * `./intakes.yaml:/intakes.yaml` is used to tell Rsyslog what ports and intake keys to use.
 * `./disk_queue:/var/spool/rsyslog` is used when the rsyslog queue stores data on disk. The mapping avoids data loss if logs are stored on disk and the container is deleted.
 
+#### Trusted certificate authorities
+
+The Forwarder checks the certificate of the Sekoia.io intake against the certificate authorities of the system (`/etc/ssl/certs/ca-certificates.crt`), which each image build updates. To trust other authorities instead, for example behind a proxy that inspects TLS, mount a PEM file at `/SEKOIA-IO-intake.pem`: both the syslog and the RELP outputs then use only that file.
+
+```yaml
+volumes:
+    - ./my-ca.pem:/SEKOIA-IO-intake.pem:ro
+```
+
+The container log shows the file in use (`CA file: ...`) at startup.
+
 #### Import a custom rsyslog configuration 
 
 You can add your own additional rsyslog configuration. It can be useful to deal with specific use cases which are not supported natively by the Sekoia.io concentrator. To enable it, you simply have to create a new folder called `extended_conf` and put an additional your rsyslog file into (your file must have the extension *.conf). You do not have to deal with the `intake.yaml` file. Your custom configuration will be added in addition to the intake definition and will not erase exisiting ones. 

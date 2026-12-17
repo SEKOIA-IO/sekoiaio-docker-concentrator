@@ -8,6 +8,7 @@ All notable changes with sekoiaio concentrator will be documented in this file.
 - **Breaking:** the image no longer ships a sample `intakes.yaml`: without one mounted at `/intakes.yaml`, the container stops with an error.
 - The configuration generator runs on Python 3.15, installed with its dependencies by uv from `uv.lock`, instead of the distribution's Python 3.12 packages.
 - The base image is pinned by digest and updated by Dependabot pull requests. The weekly build runs the integration tests on the new image and publishes it only if they pass.
+- **Breaking:** the image no longer downloads `SEKOIA-IO-intake.pem` from app.sekoia.io at build time. By default, the syslog output, like the RELP output, now trusts the system certificate authorities (`/etc/ssl/certs/ca-certificates.crt`), which each build updates; that file only held ISRG Root X1 and R3, an intermediate that expired in September 2025. A PEM file mounted at `/SEKOIA-IO-intake.pem` still replaces them, now for both outputs (the RELP output ignored it in 2.x), and the startup log shows the file in use. The image no longer installs `wget`: images built `FROM` this one that use it must install it.
 - Customers who add rsyslog configuration through `/extended_conf` or build their own image `FROM` this one should check it on 3.0.0. To stay on the previous base, pin `ghcr.io/sekoia-io/sekoiaio-docker-concentrator:2.7.13` instead of `latest`.
 
 ## [2.7.13]
