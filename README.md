@@ -12,7 +12,6 @@ Version 3.0 builds the Forwarder on the official rsyslog image, with the latest 
 
 | If your 2.x setup… | With 3.0 |
 | --- | --- |
-| Downloads `docker-compose.yml` or `intakes.yaml` from the `docker-compose/` folder of this repository | Download them from `deploy/`. |
 | Starts without mounting an `intakes.yaml` | The image no longer ships one: mount yours at `/intakes.yaml`. |
 | Mounts a file at `/SEKOIA-IO-intake.pem` | It is no longer read. Mount a CA bundle over `/etc/ssl/certs/ca-certificates.crt`, see [Trusted certificate authorities](#trusted-certificate-authorities). It replaces the bundle of the image: it must also hold the public root certificates. |
 | Has in `intakes.yaml` a field that is misspelled or not in [docs/configuration.md](docs/configuration.md), an invalid value, a quoted boolean (`debug: "True"`), an intake without `protocol` or `port`, a `stats` entry with other fields than `name`, `intake_key`, `queue_size` and `stats`, or two intakes with the same name or port | The container stops with one `ERROR:` line per problem. Fix each one. |
