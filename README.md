@@ -62,7 +62,7 @@ intakes:
 
 #### Select the output protocol per intake
 
-Set `relp_output: true` on an intake to forward its events using RELP over TLS on port 11514. Set `relp_output: false` to use syslog over TCP/TLS on port 10514, even when `RELP_OUTPUT` is enabled for the container. Intakes without this field follow the container's `RELP_OUTPUT` setting.
+Set `relp_output: true` on an intake to forward its events using RELP over TLS on port 11514. Set `relp_output: false` to use syslog over TCP/TLS on port 10514, even when `RELP_OUTPUT` is enabled for the container. Intakes without this field follow the container's `RELP_OUTPUT` setting, which takes `true` or `false` (`1`/`0`, `yes`/`no` and `on`/`off` work too) and defaults to `false`.
 
 RELP waits for the acknowledgment of its oldest messages once 1024 are in flight, so its throughput is at most about 1024 messages per round trip to Sekoia (about 4,000 messages per second at 200 ms). For a very busy intake on a high-latency link, raise it with `relp_window_size` on the intake.
 
@@ -118,6 +118,8 @@ environment:
 * `MEMORY_MESSAGES=2000000` means queues are allowed to store up to 2,000,000 messages in memory. If we consider a message size is 1.2KB, then you will use 2,4GB of RAM memory (2000000 * 1.2KB = 2.4GB). Note that this value is distributed among the configured intakes. For example, if 10 intakes are configured, each queue will have a retention capacity of 200,000 messages.
 * `DISK_SPACE=180g` means each intake queue is allowed to store up to 180 gigabytes of messages on disk. Unlike `MEMORY_MESSAGES`, this value is not divided among intakes: it applies to **each** configured intake, so the total disk usage can reach the number of intakes multiplied by `DISK_SPACE`. Make sure the disk holding `/var/spool/rsyslog` is sized accordingly.
 * `REGION=FRA1` is the region where to send the logs. Currently many options are available: `FRA1`, `FRA2`, `MCO1`, `USA1`, `UAE1`, `SGP1` or `OTHER` combined with the `ENDPOINT` variable to define a custom destination
+
+An empty variable (`DISK_SPACE=`) takes its default: `MEMORY_MESSAGES=100000`, `DISK_SPACE=32g`, `REGION=FRA1`. An invalid value, such as a `MEMORY_MESSAGES` that is not a whole number above 0 or a `RELP_OUTPUT` that is not a boolean, stops the container with an `ERROR: environment variable ...` line.
 
 [Here](#prerequisites) you will find recommendations to set these variables based on the number of assets. You can also define your own values, which should be chosen according to your virtual machine's template.
 

@@ -73,6 +73,7 @@ def test_custom_queue_size(image, tmp_path):
         ({"REGION": "USA1"}, "intake.usa1.sekoia.io"),
         ({"REGION": "SGP1"}, "intake.sgp1.sekoia.io"),
         ({"REGION": "OTHER", "ENDPOINT": "syslog.example.org"}, "syslog.example.org"),
+        ({"REGION": ""}, "intake.sekoia.io"),
     ],
 )
 def test_region_selects_the_endpoint(image, tmp_path, env, endpoint):
@@ -97,3 +98,81 @@ def test_invalid_intake_key_stops_the_container(image, tmp_path):
     assert result.returncode == 1
     assert "The Intake Key provided for Intake Name a is incorrect" in result.stdout
     assert "rsyslog started" not in result.stdout
+
+
+TCP_INTAKE = {"name": "a", "protocol": "tcp", "port": 20516, "intake_key": intake_key(1)}
+
+
+@pytest.mark.parametrize(
+    ("value", "relp"),
+    [
+        ("true", True), ("True", True), ("1", True), ("yes", True), ("on", True),
+        ("false", False), ("False", False), ("0", False), ("no", False), ("off", False), ("", False),
+    ],
+)
+def test_relp_output_env_is_parsed_as_a_boolean(image, tmp_path, value, relp):
+    result = render_config(image, tmp_path, [TCP_INTAKE], {"RELP_OUTPUT": value})
+
+    assert result.returncode == 0, result.stdout + result.stderr
+    assert ('type="omrelp"' in result.stdout) is relp
+    assert ('type="omfwd"' in result.stdout) is not relp
+
+
+@pytest.mark.parametrize(("env_value", "intake_value"), [("true", False), ("false", True)])
+def test_relp_output_of_an_intake_overrides_the_env(image, tmp_path, env_value, intake_value):
+    result = render_config(image, tmp_path, [{**TCP_INTAKE, "relp_output": intake_value}], {"RELP_OUTPUT": env_value})
+
+    assert result.returncode == 0, result.stdout + result.stderr
+    assert ('type="omrelp"' in result.stdout) is intake_value
+
+
+@pytest.mark.parametrize(
+    ("env", "error"),
+    [
+        ({"RELP_OUTPUT": "enabled"}, "ERROR: environment variable RELP_OUTPUT: Input should be a valid boolean"),
+        ({"MEMORY_MESSAGES": "lots"}, "ERROR: environment variable MEMORY_MESSAGES: Input should be a valid integer"),
+        ({"MEMORY_MESSAGES": "0"}, "ERROR: environment variable MEMORY_MESSAGES: Input should be greater than or equal to 1"),
+    ],
+)
+def test_invalid_environment_stops_the_container(image, tmp_path, env, error):
+    result = render_config(image, tmp_path, [TCP_INTAKE], env, command="/entrypoint.sh echo rsyslog started")
+
+    assert result.returncode == 1
+    assert error in result.stdout
+    assert "Invalid configuration: fix the errors above" in result.stdout
+    assert "rsyslog started" not in result.stdout
+
+
+def test_every_invalid_variable_is_reported(image, tmp_path):
+    env = {"RELP_OUTPUT": "enabled", "MEMORY_MESSAGES": "lots"}
+
+    result = render_config(image, tmp_path, [TCP_INTAKE], env, command="python3 generate_config.py")
+
+    assert result.returncode == 1
+    assert "ERROR: environment variable RELP_OUTPUT:" in result.stdout
+    assert "ERROR: environment variable MEMORY_MESSAGES:" in result.stdout
+
+
+@pytest.mark.parametrize("env", [{"DISK_SPACE": "", "MEMORY_MESSAGES": ""}, {}], ids=["empty", "unset"])
+def test_empty_or_unset_variables_take_the_default(image, certs, tmp_path, env):
+    copy_certs(certs, tmp_path)
+    # The image sets them with ENV: unset them for the second case
+    unset = "unset DISK_SPACE MEMORY_MESSAGES; " if not env else ""
+    render = "python3 generate_config.py >/dev/null && cat /etc/rsyslog.conf /etc/rsyslog.d/*.conf"
+
+    result = render_config(image, tmp_path, ALL_KINDS, env, command=unset + render)
+
+    assert result.returncode == 0, result.stdout + result.stderr
+    assert result.stdout.count('queue.maxDiskSpace="32g"') == 6  # main queue + 5 rulesets, stats and TLS included
+    assert result.stdout.count('queue.size="20000"') == 5  # 100000 split among the 5 intakes
+
+
+def test_startup_report_shows_the_defaults_of_empty_variables(image, tmp_path):
+    stats = {"name": "monitoring", "stats": True, "intake_key": intake_key(2)}
+    env = {"REGION": "", "DISK_SPACE": ""}
+
+    result = render_config(image, tmp_path, [TCP_INTAKE, stats], env, command="python3 generate_config.py")
+
+    assert result.returncode == 0, result.stdout + result.stderr
+    assert "Region: FRA1\nEndpoint: intake.sekoia.io\n" in result.stdout
+    assert result.stdout.count("Disk space: 32g\n") == 2  # monitoring + intake
