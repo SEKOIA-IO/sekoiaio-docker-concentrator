@@ -8,7 +8,7 @@ echo "Open files limit: $(ulimit -Sn) (soft), $(ulimit -Hn) (hard)"
 echo ""
 
 if [ ! -f /intakes.yaml ]; then
-    echo "ERROR: /intakes.yaml is missing. Mount your intakes.yaml at /intakes.yaml (see the deploy folder)."
+    echo "ERROR: /intakes.yaml is missing. Mount your intakes.yaml at /intakes.yaml (see the docker-compose folder)."
     exit 1
 fi
 

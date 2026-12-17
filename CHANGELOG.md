@@ -5,7 +5,7 @@ All notable changes with sekoiaio concentrator will be documented in this file.
 ## [3.0.0]
 
 - **Breaking:** the image is built on the official rsyslog image (`rsyslog/rsyslog-minimal`, Ubuntu 24.04 with the rsyslog project's packages) instead of `ubuntu:26.04`. Each build upgrades rsyslog and librelp to the latest release of the project (rsyslog 8.2612.1 and librelp 2.0.0 today, instead of 8.2512.0 and 1.12.0).
-- **Breaking:** the files to copy and edit (`docker-compose.yml`, `intakes.yaml`) move from `docker-compose/` to `deploy/`. The image no longer ships a sample `intakes.yaml`: without one mounted at `/intakes.yaml`, the container stops with an error.
+- **Breaking:** the image no longer ships a sample `intakes.yaml`: without one mounted at `/intakes.yaml`, the container stops with an error.
 - The configuration generator runs on Python 3.15, installed with its dependencies by uv from `uv.lock`, instead of the distribution's Python 3.12 packages.
 - The base image is pinned by digest and updated by Dependabot pull requests. The weekly build runs the integration tests on the new image and publishes it only if they pass.
 - **Breaking:** the image no longer downloads `SEKOIA-IO-intake.pem` from app.sekoia.io at build time. The syslog output, like the RELP output, now trusts the system certificate authorities (`/etc/ssl/certs/ca-certificates.crt`), which each build updates; that file only held ISRG Root X1 and R3, an intermediate that expired in September 2025. A file mounted at `/SEKOIA-IO-intake.pem` is no longer read: mount it over `/etc/ssl/certs/ca-certificates.crt` instead. The image no longer installs `wget`: images built `FROM` this one that use it must install it.
