@@ -13,6 +13,9 @@ INTAKES_FILE = Path("/intakes.yaml")
 RSYSLOG_CONF = Path("/etc/rsyslog.conf")
 RSYSLOG_D = Path("/etc/rsyslog.d")
 EXTENDED_CONF = Path("/extended_conf")
+# Certificate authorities that sign the intake: a file the customer mounts, else the system bundle
+CUSTOM_CA_FILE = Path("/SEKOIA-IO-intake.pem")
+SYSTEM_CA_FILE = Path("/etc/ssl/certs/ca-certificates.crt")
 
 # The templates produce rsyslog configuration, not HTML: nothing to escape
 TEMPLATES = Environment(loader=FileSystemLoader(Path(__file__).parent / "templates"), autoescape=False)  # noqa: S701
@@ -38,10 +41,15 @@ def render_context(intake: Intake, settings: Settings, intake_count: int) -> dic
 
 def generate(settings: Settings, intakes: list[Intake]) -> list[str]:
     """Writes the rsyslog configuration and returns the startup report."""
-    RSYSLOG_CONF.write_text(TEMPLATES.get_template("rsyslog.conf.j2").render(env={"DISK_SPACE": settings.disk_space}))
+    ca_file = CUSTOM_CA_FILE if CUSTOM_CA_FILE.exists() else SYSTEM_CA_FILE
+    rsyslog_conf = TEMPLATES.get_template("rsyslog.conf.j2").render(
+        env={"DISK_SPACE": settings.disk_space}, ca_file=ca_file
+    )
+    RSYSLOG_CONF.write_text(rsyslog_conf)
     report = [
         f"Region: {settings.region}",
         f"Endpoint: {settings.target}",
+        f"CA file: {ca_file}",
         "",
         "These Intakes have been set up",
         "-----------------------------",
@@ -49,6 +57,7 @@ def generate(settings: Settings, intakes: list[Intake]) -> list[str]:
     number = 1
     for intake in intakes:
         context = render_context(intake, settings, len(intakes))
+        context["ca_file"] = ca_file
         queue_size = f"Queue size: {intake.queue_size or context['default_queue_size']}"
         if intake.stats:
             report += [
