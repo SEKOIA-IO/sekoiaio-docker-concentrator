@@ -211,9 +211,9 @@ def test_names_and_listeners_must_be_unique(tmp_path):
     ]
 
 
-def test_deploy_example_is_valid(tmp_path):
+def test_docker_compose_example_is_valid(tmp_path):
     root = Path(__file__).resolve().parents[2]
-    example = (root / "deploy" / "intakes.yaml").read_text()
+    example = (root / "docker-compose" / "intakes.yaml").read_text()
     # The example holds placeholders instead of intake keys
     path = write(tmp_path, re.sub(r"INTAKE_KEY_FOR_\w+", KEY, example))
 
