@@ -19,7 +19,7 @@ host, protocol, ports_arg, count_arg, tag = sys.argv[1:6]
 ports = [int(port) for port in ports_arg.split(",")]
 count = int(count_arg)
 hold_seconds = float(sys.argv[6]) if len(sys.argv) > 6 else None
-rate = float(os.environ.get("RATE", 0))
+rate = float(os.environ.get("RATE", "0"))
 
 
 def connect(port: int) -> socket.socket:

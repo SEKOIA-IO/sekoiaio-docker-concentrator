@@ -12,10 +12,12 @@ KEEPALIVE_DEADLINE = 150  # keepalive closes a dead session after 60 s idle + 3 
 
 
 def test_sessions_of_a_vanished_sender_are_closed_and_live_ones_kept(lab):
-    lab.start_forwarder([
-        {"name": f"source {n}", "protocol": "tcp", "port": port, "intake_key": intake_key(n)}
-        for n, port in enumerate(PORTS, start=1)
-    ])
+    lab.start_forwarder(
+        [
+            {"name": f"source {n}", "protocol": "tcp", "port": port, "intake_key": intake_key(n)}
+            for n, port in enumerate(PORTS, start=1)
+        ]
+    )
     live = lab.start_sender("live", "tcp", PORTS, count=1, tag="live", hold_seconds=KEEPALIVE_DEADLINE)
     crashed = lab.start_sender("crashed", "tcp", PORTS, count=1, tag="crashed", hold_seconds=3600)
     lab.wait_frames(lambda frame: frame.endswith(("] live 1", "] crashed 1")), expected=2 * len(PORTS), timeout=60)
@@ -23,8 +25,12 @@ def test_sessions_of_a_vanished_sender_are_closed_and_live_ones_kept(lab):
 
     lab.crash(crashed)
 
-    wait_for(lambda: lab.open_files() <= open_files - len(PORTS), KEEPALIVE_DEADLINE, interval=5,
-             message="the crashed sender's sessions to be closed")
+    wait_for(
+        lambda: lab.open_files() <= open_files - len(PORTS),
+        KEEPALIVE_DEADLINE,
+        interval=5,
+        message="the crashed sender's sessions to be closed",
+    )
     # The live sender stayed idle as long: its sessions are still open and deliver
     lab.wait_frames(lambda frame: "] live-after-hold 1" in frame, expected=len(PORTS), timeout=60)
     assert live in lab.containers

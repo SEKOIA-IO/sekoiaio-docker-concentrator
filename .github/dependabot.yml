@@ -13,6 +13,12 @@ updates:
         applies-to: version-updates
         patterns: ["*"]
   - package-ecosystem: "docker"
+    directory: "/image"
+    schedule:
+      interval: "weekly"
+  - package-ecosystem: "uv"
     directory: "/"
     schedule:
       interval: "weekly"
+    cooldown:
+      default-days: 14

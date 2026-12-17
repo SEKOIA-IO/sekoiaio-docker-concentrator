@@ -1,7 +1,6 @@
 """Logs sent to the Forwarder reach the intake, framed and tagged with the intake key."""
 
 import pytest
-
 from conftest import intake_key
 
 
@@ -18,10 +17,12 @@ def test_logs_are_forwarded_with_the_intake_key(lab, protocol):
 
 
 def test_each_intake_uses_its_own_key(lab):
-    lab.start_forwarder([
-        {"name": "first", "protocol": "tcp", "port": 20516, "intake_key": intake_key(1)},
-        {"name": "second", "protocol": "tcp", "port": 20517, "intake_key": intake_key(2)},
-    ])
+    lab.start_forwarder(
+        [
+            {"name": "first", "protocol": "tcp", "port": 20516, "intake_key": intake_key(1)},
+            {"name": "second", "protocol": "tcp", "port": 20517, "intake_key": intake_key(2)},
+        ]
+    )
 
     lab.send("tcp", [20516], count=3, tag="to-first")
     lab.send("tcp", [20517], count=3, tag="to-second")

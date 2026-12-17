@@ -1,12 +1,10 @@
 """Configuration generated from intakes.yaml, checked without network."""
 
 import re
-from pathlib import Path
+lazy from pathlib import Path
 
 import pytest
-
 import yaml
-
 from conftest import docker, intake_key, render_config
 
 ALL_KINDS = [
@@ -86,13 +84,30 @@ def test_region_selects_the_endpoint(image, tmp_path, env, endpoint):
 
 def test_invalid_intake_key_stops_the_container(image, tmp_path):
     intakes_file = tmp_path / "intakes.yaml"
-    intakes_file.write_text(yaml.safe_dump({"intakes": [
-        {"name": "a", "protocol": "tcp", "port": 20516, "intake_key": "not-a-valid-key"},
-    ]}))
+    intakes_file.write_text(
+        yaml.safe_dump(
+            {
+                "intakes": [
+                    {"name": "a", "protocol": "tcp", "port": 20516, "intake_key": "not-a-valid-key"},
+                ]
+            }
+        )
+    )
     intakes_file.chmod(0o644)
 
-    result = docker("run", "--rm", "--network", "none", "-v", f"{intakes_file}:/intakes.yaml:ro", image,
-                    "sh", "-c", "echo rsyslog started", check=False)
+    result = docker(
+        "run",
+        "--rm",
+        "--network",
+        "none",
+        "-v",
+        f"{intakes_file}:/intakes.yaml:ro",
+        image,
+        "sh",
+        "-c",
+        "echo rsyslog started",
+        check=False,
+    )
 
     assert result.returncode == 1
     assert "The Intake Key provided for Intake Name a is incorrect" in result.stdout
