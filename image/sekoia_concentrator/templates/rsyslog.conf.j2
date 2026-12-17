@@ -8,7 +8,7 @@
 ###########################
 
 global(
-    defaultNetstreamDriverCAFile="/etc/ssl/certs/ca-certificates.crt"
+    defaultNetstreamDriverCAFile="{{ ca_file }}"
     maxMessageSize="250k"
     umask="0022"
     workDirectory="/var/spool/rsyslog"
