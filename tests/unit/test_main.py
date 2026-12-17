@@ -22,6 +22,7 @@ def paths(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     monkeypatch.setattr(generator, "RSYSLOG_CONF", tmp_path / "rsyslog.conf")
     monkeypatch.setattr(generator, "RSYSLOG_D", tmp_path / "rsyslog.d")
     monkeypatch.setattr(generator, "EXTENDED_CONF", tmp_path / "extended_conf")
+    monkeypatch.setattr(generator, "CUSTOM_CA_FILE", tmp_path / "SEKOIA-IO-intake.pem")
     return tmp_path
 
 
@@ -66,9 +67,23 @@ def test_syslog_intake(paths, capsys, monkeypatch):
     assert 'queue.maxDiskSpace="10g"' in config
     assert "omrelp" not in config
     assert 'queue.maxDiskSpace="10g"' in (paths / "rsyslog.conf").read_text()
-    assert out.startswith("Region: FRA2\nEndpoint: intake.fra2.sekoia.io\n\nThese Intakes have been set up\n")
+    assert out.startswith(
+        "Region: FRA2\nEndpoint: intake.fra2.sekoia.io\nCA file: /etc/ssl/certs/ca-certificates.crt\n\n"
+        "These Intakes have been set up\n"
+    )
     assert "Intake name: Techno 1\nProtocol: tcp\nPort: 20516\n" in out
     assert "Queue size: 500\nDisk space: 10g\nOutput: syslog over TCP/TLS\n" in out
+
+
+def test_mounted_ca_file_replaces_the_system_bundle(paths, capsys):
+    ca_file = paths / "SEKOIA-IO-intake.pem"
+    ca_file.write_text("certificate")
+
+    out = generate(paths, [intake(), intake("Techno 2", 20517, relp_output=True)], capsys)
+
+    assert f'defaultNetstreamDriverCAFile="{ca_file}"' in (paths / "rsyslog.conf").read_text()
+    assert f'tls.cacert="{ca_file}"' in (paths / "rsyslog.d" / "2_techno_2.conf").read_text()
+    assert f"CA file: {ca_file}\n" in out
 
 
 def test_tls_intake_uses_the_tls_template(paths, capsys):
