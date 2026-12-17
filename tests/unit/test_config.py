@@ -72,6 +72,30 @@ def test_endpoint_is_ignored_outside_other(monkeypatch):
     assert load_settings().target == "intake.sekoia.io"
 
 
+@pytest.mark.parametrize(
+    ("region", "endpoint", "relp_target"),
+    [
+        (None, None, "relp.intake.sekoia.io"),
+        ("FRA1", None, "relp.intake.sekoia.io"),
+        ("FRA2", None, "intake.fra2.sekoia.io"),
+        ("MCO1", None, "intake.mco1.sekoia.io"),
+        ("UAE1", None, "intake.uae1.sekoia.io"),
+        ("USA1", None, "intake.usa1.sekoia.io"),
+        ("SGP1", None, "intake.sgp1.sekoia.io"),
+        ("OTHER", "intake.example.org", "intake.example.org"),
+        ("OTHER", "syslog.example.org", "syslog.example.org"),
+        ("OTHER", "intake.sekoia.io", "relp.intake.sekoia.io"),
+    ],
+)
+def test_relp_output_targets_the_relp_host_of_the_region(monkeypatch, region, endpoint, relp_target):
+    if region:
+        monkeypatch.setenv("REGION", region)
+    if endpoint:
+        monkeypatch.setenv("ENDPOINT", endpoint)
+
+    assert load_settings().relp_target == relp_target
+
+
 def test_other_region_needs_an_endpoint(monkeypatch):
     monkeypatch.setenv("REGION", "OTHER")
 

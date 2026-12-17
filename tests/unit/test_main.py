@@ -91,6 +91,18 @@ def test_relp_intake_defaults(paths, capsys):
     assert "Queue size: 100000\nDisk space: 32g\nOutput: RELP over TLS, window 1024, up to 8 sessions\n" in out
 
 
+@pytest.mark.parametrize("protocol", ["tcp", "tls"])
+def test_relp_output_sends_to_the_intake_host_of_the_region(paths, capsys, monkeypatch, protocol):
+    monkeypatch.setenv("REGION", "FRA2")
+
+    generate(paths, [intake(protocol=protocol, relp_output=True)], capsys)
+
+    config = (paths / "rsyslog.d" / "1_techno_1.conf").read_text()
+    assert 'target="intake.fra2.sekoia.io"' in config
+    assert 'tls.permittedpeer="intake.fra2.sekoia.io"' in config
+    assert "relp.intake" not in config
+
+
 @pytest.mark.parametrize(
     ("queue_size", "batch_size"),
     [(10, 1), (100_000_000, 1024)],
