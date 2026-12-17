@@ -2,6 +2,10 @@
 
 All notable changes with sekoiaio concentrator will be documented in this file.
 
+## [2.7.15]
+
+- Fix the RELP output outside FRA1: it targeted `relp.intake.<region>.sekoia.io`, a name that does not exist, so nothing was sent. Every region serves RELP on its intake host, port 11514: the RELP output now targets `intake.fra2.sekoia.io`, `intake.mco1.sekoia.io`, `intake.uae1.sekoia.io`, `intake.usa1.sekoia.io` or `intake.sgp1.sekoia.io`, and still `relp.intake.sekoia.io` in FRA1, whose certificate is for that name. With `REGION=OTHER`, it targets `ENDPOINT` as is (except `intake.sekoia.io`, which still means `relp.intake.sekoia.io`): an endpoint starting with `intake` no longer gets a `relp.` prefix.
+
 ## [2.7.14]
 
 - Fix `RELP_OUTPUT=false` turning RELP on: any non-empty value did, including `false`, `0` and `no`. Outside FRA1, where the RELP output targets `relp.intake.<region>.sekoia.io`, a name that does not exist, nothing was sent. The environment variables are now read with pydantic-settings: `RELP_OUTPUT` takes a boolean, such as `true`, `false`, `1`, `0`, `yes`, `no`, `on` or `off`, in any case. An empty variable counts as unset, for every variable: `RELP_OUTPUT=` means `false`, and `MEMORY_MESSAGES=` means 100000 instead of ending in a traceback. `relp_output` in `intakes.yaml` still overrides it for its intake.

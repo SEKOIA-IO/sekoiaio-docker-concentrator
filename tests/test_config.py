@@ -176,3 +176,32 @@ def test_startup_report_shows_the_defaults_of_empty_variables(image, tmp_path):
     assert result.returncode == 0, result.stdout + result.stderr
     assert "Region: FRA1\nEndpoint: intake.sekoia.io\n" in result.stdout
     assert result.stdout.count("Disk space: 32g\n") == 2  # monitoring + intake
+
+
+@pytest.mark.parametrize(
+    ("env", "relp_host"),
+    [
+        ({}, "relp.intake.sekoia.io"),
+        ({"REGION": "FRA1"}, "relp.intake.sekoia.io"),
+        ({"REGION": "FRA2"}, "intake.fra2.sekoia.io"),
+        ({"REGION": "MCO1"}, "intake.mco1.sekoia.io"),
+        ({"REGION": "UAE1"}, "intake.uae1.sekoia.io"),
+        ({"REGION": "USA1"}, "intake.usa1.sekoia.io"),
+        ({"REGION": "SGP1"}, "intake.sgp1.sekoia.io"),
+        ({"REGION": "OTHER", "ENDPOINT": "intake.example.org"}, "intake.example.org"),
+        ({"REGION": "OTHER", "ENDPOINT": "syslog.example.org"}, "syslog.example.org"),
+        ({"REGION": "OTHER", "ENDPOINT": "intake.sekoia.io"}, "relp.intake.sekoia.io"),
+    ],
+)
+def test_relp_output_targets_the_relp_host_of_the_region(image, certs, tmp_path, env, relp_host):
+    copy_certs(certs, tmp_path)
+    intakes = [
+        {"name": "tcp", "protocol": "tcp", "port": 20516, "intake_key": intake_key(1), "relp_output": True},
+        {"name": "tls", "protocol": "tls", "port": 20517, "intake_key": intake_key(2), "relp_output": True},
+    ]
+
+    result = render_config(image, tmp_path, intakes, env)
+
+    assert result.returncode == 0, result.stderr
+    assert result.stdout.count(f'target="{relp_host}"') == 2
+    assert result.stdout.count(f'tls.permittedpeer="{relp_host}"') == 2
