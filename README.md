@@ -13,7 +13,7 @@ Version 3.0 builds the Forwarder on the official rsyslog image, with the latest 
 | If your 2.x setup… | With 3.0 |
 | --- | --- |
 | Starts without mounting an `intakes.yaml` | The image no longer ships one: mount yours at `/intakes.yaml`. |
-| Mounts a file at `/SEKOIA-IO-intake.pem` | It is no longer read. Mount a CA bundle over `/etc/ssl/certs/ca-certificates.crt`, see [Trusted certificate authorities](#trusted-certificate-authorities). It replaces the bundle of the image: it must also hold the public root certificates. |
+| Mounts a file at `/SEKOIA-IO-intake.pem` and sends with RELP | That file now applies to the RELP output too, which used the system certificate authorities in 2.x. The syslog and RELP endpoints have certificates from the same authority: a file that works with syslog works with RELP. See [Trusted certificate authorities](#trusted-certificate-authorities). |
 | Has in `intakes.yaml` a field that is misspelled or not in [docs/configuration.md](docs/configuration.md), an invalid value, a quoted boolean (`debug: "True"`), an intake without `protocol` or `port`, a `stats` entry with other fields than `name`, `intake_key`, `queue_size` and `stats`, or two intakes with the same name or port | The container stops with one `ERROR:` line per problem. Fix each one. |
 | Sets `REGION` to an unknown value, or `REGION=OTHER` without `ENDPOINT` | The container stops: 2.x sent to FRA1 instead. |
 | Sets `RELP_OUTPUT` to anything else than `true`, `false`, `1`, `0`, `yes`, `no`, `on` or `off` | Use `true` to send with RELP. `RELP_OUTPUT=false` now means syslog. |
@@ -33,8 +33,7 @@ Going back is different: 3.0 saves its queues in a format that 2.x does not read
 1. Stop the log sources from sending to the Forwarder, and wait until the intake has received their events.
 2. Stop the container: `sudo docker compose stop`. rsyslog saves to `./disk_queue` the messages it still holds in memory.
 3. Check that `./disk_queue` holds no `sekoia_*` file or folder. If it does, start 3.0 again (`sudo docker compose start`) to send them, and go back to step 2.
-4. If you mounted a CA bundle over `/etc/ssl/certs/ca-certificates.crt`, also mount it at `/SEKOIA-IO-intake.pem`: 2.x reads the certificate authorities of its syslog output from that file. Keep both mounts.
-5. Set the tag to `2.7.13` and recreate the container: `sudo docker compose up -d`.
+4. Set the tag to `2.7.13` and recreate the container: `sudo docker compose up -d`.
 
 The full list of changes is in the [CHANGELOG](CHANGELOG.md#300).
 
