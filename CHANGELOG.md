@@ -5,7 +5,7 @@ All notable changes with sekoiaio concentrator will be documented in this file.
 ## [3.0.0]
 
 - **Breaking:** the image is built on the official rsyslog image (`rsyslog/rsyslog-minimal`, Ubuntu 24.04 with the rsyslog project's packages) instead of `ubuntu:26.04`. Each build upgrades rsyslog and librelp to the latest release of the project (rsyslog 8.2612.1 and librelp 2.0.0 today, instead of 8.2512.0 and 1.12.0).
-- **Breaking:** the files to copy and edit (`docker-compose.yml`, `intakes.yaml`) move from `docker-compose/` to `deploy/`. The image no longer ships a sample `intakes.yaml`: without one mounted at `/intakes.yaml`, the container stops with an error.
+- **Breaking:** the image no longer ships a sample `intakes.yaml`: without one mounted at `/intakes.yaml`, the container stops with an error.
 - The configuration generator runs on Python 3.15, installed with its dependencies by uv from `uv.lock`, instead of the distribution's Python 3.12 packages.
 - The base image is pinned by digest and updated by Dependabot pull requests. The weekly build runs the integration tests on the new image and publishes it only if they pass.
 - Customers who add rsyslog configuration through `/extended_conf` or build their own image `FROM` this one should check it on 3.0.0. To stay on the previous base, pin `ghcr.io/sekoia-io/sekoiaio-docker-concentrator:2.7.13` instead of `latest`.
