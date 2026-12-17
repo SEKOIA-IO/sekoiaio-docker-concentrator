@@ -353,6 +353,8 @@ docker build -f image/Dockerfile -t sekoiaio-docker-concentrator:test .
 uv run pytest tests/integration
 ```
 
+They run in parallel, one test file per worker (pytest-xdist, `addopts` in `pyproject.toml`). Add `-n 0` to run them one at a time, for example with `-s` or `--pdb`.
+
 The code is checked with ruff, mypy and ty, as in CI:
 
 ```bash

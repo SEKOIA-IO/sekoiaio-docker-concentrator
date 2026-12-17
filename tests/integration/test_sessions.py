@@ -9,6 +9,9 @@ from conftest import intake_key, wait_for
 
 PORTS = [20516, 20517, 20518, 20519, 20520]
 KEEPALIVE_DEADLINE = 150  # keepalive closes a dead session after 60 s idle + 3 probes 10 s apart
+# The live sender starts idling a few seconds before the crash: it stays idle well past the
+# 90 s keepalive takes to close the crashed sender's sessions
+LIVE_IDLE = 120
 
 
 def test_sessions_of_a_vanished_sender_are_closed_and_live_ones_kept(lab):
@@ -18,7 +21,7 @@ def test_sessions_of_a_vanished_sender_are_closed_and_live_ones_kept(lab):
             for n, port in enumerate(PORTS, start=1)
         ]
     )
-    live = lab.start_sender("live", "tcp", PORTS, count=1, tag="live", hold_seconds=KEEPALIVE_DEADLINE)
+    live = lab.start_sender("live", "tcp", PORTS, count=1, tag="live", hold_seconds=LIVE_IDLE)
     crashed = lab.start_sender("crashed", "tcp", PORTS, count=1, tag="crashed", hold_seconds=3600)
     lab.wait_frames(lambda frame: frame.endswith(("] live 1", "] crashed 1")), expected=2 * len(PORTS), timeout=60)
     open_files = lab.open_files()
@@ -31,6 +34,6 @@ def test_sessions_of_a_vanished_sender_are_closed_and_live_ones_kept(lab):
         interval=5,
         message="the crashed sender's sessions to be closed",
     )
-    # The live sender stayed idle as long: its sessions are still open and deliver
+    # The live sender stayed idle longer: its sessions are still open and deliver
     lab.wait_frames(lambda frame: "] live-after-hold 1" in frame, expected=len(PORTS), timeout=60)
     assert live in lab.containers
