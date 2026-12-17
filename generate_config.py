@@ -11,11 +11,11 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
 class Settings(BaseSettings):
-    """Environment variables of the container. An empty variable counts as unset."""
+    """Environment variables of the container. An empty variable counts as unset: the defaults are the ENV of the image."""
 
     model_config = SettingsConfigDict(env_ignore_empty=True)
 
-    region: str | None = None
+    region: str = "FRA1"
     endpoint: str | None = None
     # A string such as "false" or "0" must not turn RELP on: pydantic parses booleans
     relp_output: bool = False
