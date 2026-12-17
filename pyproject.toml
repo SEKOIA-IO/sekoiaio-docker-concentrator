@@ -37,7 +37,14 @@ minversion = "9.0"
 addopts = "-ra -n 8 --dist loadfile"
 testpaths = ["tests"]
 
+[tool.coverage.run]
+# Measured by the unit tests (tests/unit), which run the generator on the host
+source = ["sekoia_concentrator"]
+branch = true
+
 [tool.coverage.report]
+fail_under = 100
+exclude_also = ["if __name__ == .__main__.:"]
 show_missing = true
 skip_covered = true
 skip_empty = true

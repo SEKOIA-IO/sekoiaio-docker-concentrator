@@ -355,6 +355,12 @@ uv run pytest tests/integration
 
 They run in parallel, one test file per worker (pytest-xdist, `addopts` in `pyproject.toml`). Add `-n 0` to run them one at a time, for example with `-s` or `--pdb`.
 
+The unit tests run the configuration generator on the host, with its files in a temporary directory. They must cover all of its code:
+
+```bash
+uv run pytest tests/unit --cov -n 0
+```
+
 The code is checked with ruff, mypy and ty, as in CI:
 
 ```bash
