@@ -31,8 +31,8 @@ To be able to run the container you need:
   * **`SGP1`** intake.sgp1.sekoia.io on port 10514 
   
 
-## Deploy folder
-The `deploy` folder contains the two files needed to start the container with docker compose: `docker-compose.yml` and `intakes.yaml`. Copy them and adapt them to your setup. In versions 2.x, this folder was called `docker-compose`.
+## docker-compose folder
+The `docker-compose` folder contains the two files needed to start the container with docker compose: `docker-compose.yml` and `intakes.yaml`. Copy them and adapt them to your setup.
 
 ### intakes.yaml file
 The `intakes.yaml` file is used to tell Rsyslog what ports and intake keys to use.
