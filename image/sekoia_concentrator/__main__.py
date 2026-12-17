@@ -27,6 +27,7 @@ def render_context(intake: Intake, settings: Settings, intake_count: int) -> dic
     context["name"] = intake.file_name
     context["default_queue_size"] = round(settings.memory_messages / intake_count)
     context["endpoint"] = settings.target
+    context["relp_endpoint"] = settings.relp_target
     context["env"] = {"DISK_SPACE": settings.disk_space}
     if context["relp_output"] is None:
         context["relp_output"] = settings.relp_output

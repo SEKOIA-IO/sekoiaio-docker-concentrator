@@ -35,6 +35,15 @@ class Settings(Environment):
         """Host the events are sent to."""
         return self.endpoint if self.region == Region.OTHER and self.endpoint else REGIONS[self.region]
 
+    @property
+    def relp_target(self) -> str:
+        """Host the RELP output sends to.
+
+        Every region serves RELP on its intake host, port 11514, but the certificate of FRA1 is for
+        relp.intake.sekoia.io.
+        """
+        return "relp.intake.sekoia.io" if self.target == "intake.sekoia.io" else self.target
+
 
 class Intake(IntakeFields):
     @model_validator(mode="after")
