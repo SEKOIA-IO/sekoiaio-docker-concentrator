@@ -50,6 +50,7 @@ def test_syslog_intake(paths, capsys, monkeypatch):
     assert 'target="intake.fra2.sekoia.io"' in config
     assert 'queue.size="500"' in config
     assert 'queue.maxDiskSpace="10g"' in config
+    assert 'queue.lightDelayMark="0"' in config
     assert "omrelp" not in config
     assert 'queue.maxDiskSpace="10g"' in (paths / "rsyslog.conf").read_text()
     assert out.startswith(
