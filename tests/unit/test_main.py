@@ -103,6 +103,25 @@ def test_relp_output_sends_to_the_intake_host_of_the_region(paths, capsys, monke
     assert "relp.intake" not in config
 
 
+@pytest.mark.parametrize("protocol", ["tcp", "tls"])
+def test_syslog_output_aborts_a_connection_the_intake_stops_reading(paths, capsys, protocol):
+    generate(paths, [intake(protocol=protocol)], capsys)
+
+    assert 'tcp_user_timeout="60000"' in (paths / "rsyslog.d" / "1_techno_1.conf").read_text()
+
+
+def test_relp_output_has_no_tcp_user_timeout(paths, capsys):
+    generate(paths, [intake(relp_output=True)], capsys)
+
+    assert "tcp_user_timeout" not in (paths / "rsyslog.d" / "1_techno_1.conf").read_text()
+
+
+def test_stats_output_aborts_a_connection_the_intake_stops_reading(paths, capsys):
+    generate(paths, [{"name": "Forwarder Logs", "stats": True, "intake_key": KEY}], capsys)
+
+    assert 'tcp_user_timeout="60000"' in (paths / "rsyslog.d" / "stats_forwarder_logs.conf").read_text()
+
+
 @pytest.mark.parametrize(
     ("queue_size", "batch_size"),
     [(10, 1), (100_000_000, 1024)],
