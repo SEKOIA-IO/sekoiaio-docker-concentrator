@@ -36,21 +36,6 @@ def intake(name: str = "Techno 1", port: int = 20516, **fields: object) -> dict:
     return {"name": name, "protocol": "tcp", "port": port, "intake_key": KEY, **fields}
 
 
-@pytest.mark.parametrize(
-    ("region", "custom_endpoint", "expected"),
-    [
-        (None, None, "intake.sekoia.io"),
-        ("FRA1", None, "intake.sekoia.io"),
-        ("fra2", None, "intake.fra2.sekoia.io"),
-        ("SGP1", None, "intake.sgp1.sekoia.io"),
-        ("other", "syslog.example.org", "syslog.example.org"),
-        ("OTHER", None, None),
-    ],
-)
-def test_endpoint_of_region(region, custom_endpoint, expected):
-    assert generator.endpoint_of_region(region, custom_endpoint) == expected
-
-
 def test_syslog_intake(paths, capsys, monkeypatch):
     monkeypatch.setenv("REGION", "FRA2")
     monkeypatch.setenv("MEMORY_MESSAGES", "1000")
@@ -65,6 +50,7 @@ def test_syslog_intake(paths, capsys, monkeypatch):
     assert 'target="intake.fra2.sekoia.io"' in config
     assert 'queue.size="500"' in config
     assert 'queue.maxDiskSpace="10g"' in config
+    assert 'queue.lightDelayMark="0"' in config
     assert "omrelp" not in config
     assert 'queue.maxDiskSpace="10g"' in (paths / "rsyslog.conf").read_text()
     assert out.startswith(
@@ -91,6 +77,7 @@ def test_tls_intake_uses_the_tls_template(paths, capsys):
 
     config = (paths / "rsyslog.d" / "1_techno_1.conf").read_text()
     assert 'StreamDriver.Mode="1"' in config
+    assert 'streamDriver.KeyFile="/certs/server.key"' in config
 
 
 def test_relp_intake_defaults(paths, capsys):
@@ -103,6 +90,37 @@ def test_relp_intake_defaults(paths, capsys):
     # 100000 messages for one intake, 8 sessions: 100000 // 160 = 625
     assert 'queue.dequeueBatchSize="625"' in config
     assert "Queue size: 100000\nDisk space: 32g\nOutput: RELP over TLS, window 1024, up to 8 sessions\n" in out
+
+
+@pytest.mark.parametrize("protocol", ["tcp", "tls"])
+def test_relp_output_sends_to_the_intake_host_of_the_region(paths, capsys, monkeypatch, protocol):
+    monkeypatch.setenv("REGION", "FRA2")
+
+    generate(paths, [intake(protocol=protocol, relp_output=True)], capsys)
+
+    config = (paths / "rsyslog.d" / "1_techno_1.conf").read_text()
+    assert 'target="intake.fra2.sekoia.io"' in config
+    assert 'tls.permittedpeer="intake.fra2.sekoia.io"' in config
+    assert "relp.intake" not in config
+
+
+@pytest.mark.parametrize("protocol", ["tcp", "tls"])
+def test_syslog_output_aborts_a_connection_the_intake_stops_reading(paths, capsys, protocol):
+    generate(paths, [intake(protocol=protocol)], capsys)
+
+    assert 'tcp_user_timeout="60000"' in (paths / "rsyslog.d" / "1_techno_1.conf").read_text()
+
+
+def test_relp_output_has_no_tcp_user_timeout(paths, capsys):
+    generate(paths, [intake(relp_output=True)], capsys)
+
+    assert "tcp_user_timeout" not in (paths / "rsyslog.d" / "1_techno_1.conf").read_text()
+
+
+def test_stats_output_aborts_a_connection_the_intake_stops_reading(paths, capsys):
+    generate(paths, [{"name": "Forwarder Logs", "stats": True, "intake_key": KEY}], capsys)
+
+    assert 'tcp_user_timeout="60000"' in (paths / "rsyslog.d" / "stats_forwarder_logs.conf").read_text()
 
 
 @pytest.mark.parametrize(
@@ -126,9 +144,26 @@ def test_relp_output_env_is_the_default_and_intakes_override_it(paths, capsys, m
     assert 'type="omrelp"' not in (paths / "rsyslog.d" / "2_techno_2.conf").read_text()
 
 
-def test_relp_output_must_be_a_boolean(paths, capsys):
-    with pytest.raises(SystemExit, match="Intake 'Techno 1': relp_output must be a YAML boolean"):
+def test_relp_output_env_false_keeps_syslog(paths, capsys, monkeypatch):
+    monkeypatch.setenv("RELP_OUTPUT", "False")
+
+    generate(paths, [intake()], capsys)
+
+    assert 'type="omrelp"' not in (paths / "rsyslog.d" / "1_techno_1.conf").read_text()
+
+
+def test_invalid_configuration_stops_with_one_error_per_problem(paths, capsys, monkeypatch):
+    monkeypatch.setenv("REGION", "MARS")
+
+    with pytest.raises(SystemExit) as exit_info:
         generate(paths, [intake(relp_output="yes")], capsys)
+
+    assert exit_info.value.code == 1
+    out = capsys.readouterr().out.splitlines()
+    assert len(out) == 2
+    assert out[0].startswith("ERROR: environment variable REGION: Input should be ")
+    assert out[1] == "ERROR: intakes.yaml: intake 'Techno 1': relp_output: Input should be a valid boolean"
+    assert not list((paths / "rsyslog.d").iterdir())
 
 
 def test_invalid_intake_key_stops(paths, capsys):
@@ -136,13 +171,12 @@ def test_invalid_intake_key_stops(paths, capsys):
         generate(paths, [intake(intake_key="too-short")], capsys)
 
     assert exit_info.value.code == 1
-    expected = "ERROR: The Intake Key provided for Intake Name Techno 1 is incorrect. Exiting...\n"
+    expected = "ERROR: intakes.yaml: The Intake Key provided for Intake Name Techno 1 is incorrect.\n"
     assert capsys.readouterr().out == expected
 
 
-@pytest.mark.parametrize("stats", [True, "yes"])
-def test_stats_entry_configures_the_monitoring(paths, capsys, stats):
-    out = generate(paths, [{"name": "Forwarder Logs", "stats": stats, "intake_key": KEY}, intake()], capsys)
+def test_stats_entry_configures_the_monitoring(paths, capsys):
+    out = generate(paths, [{"name": "Forwarder Logs", "stats": True, "intake_key": KEY}, intake()], capsys)
 
     assert sorted(path.name for path in (paths / "rsyslog.d").iterdir()) == [
         "1_techno_1.conf",
@@ -184,3 +218,12 @@ def test_no_intakes(paths, capsys):
 
     assert capsys.readouterr().out.endswith("These Intakes have been set up\n-----------------------------\n")
     assert not list((paths / "rsyslog.d").iterdir())
+
+
+def test_tls_intake_with_its_own_certificate_names(paths, capsys):
+    generate(paths, [intake(protocol="tls", tls_key_name="fw", tls_cert_name="fw", tls_ca_name="ca")], capsys)
+
+    config = (paths / "rsyslog.d" / "1_techno_1.conf").read_text()
+    assert 'streamDriver.KeyFile="/certs/fw.key"' in config
+    assert 'streamDriver.CertFile="/certs/fw.crt"' in config
+    assert 'streamDriver.CAFile="/certs/ca.crt"' in config

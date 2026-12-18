@@ -35,10 +35,10 @@ To be able to run the container you need:
 The `docker-compose` folder contains the two files needed to start the container with docker compose: `docker-compose.yml` and `intakes.yaml`. Copy them and adapt them to your setup.
 
 ### intakes.yaml file
-The `intakes.yaml` file is used to tell Rsyslog what ports and intake keys to use.
+The `intakes.yaml` file is used to tell Rsyslog what ports and intake keys to use. [docs/configuration.md](docs/configuration.md) lists every field and environment variable. The Forwarder checks them at startup: an unknown field or an invalid value stops the container with an `ERROR:` line that names it.
 In the `intakes` key, specify:
 * a name (it has nothing to do with Sekoia.io, it can be a random value)
-* the protocol, tcp or udp
+* the protocol, tcp, udp or tls
 * a port, to process incoming events
 * the intake key
 
@@ -107,7 +107,7 @@ When debug is set to true, the raw event received and the output message will be
 To ease the deployment, a `docker-compose.yml` file is suggested and a template is given.
 
 #### Environment variables
-This image uses two environment variables to customize the container. These variables are used to define a queue for incoming logs in case there is an temporaly issue in transmitting events to Sekoia.io. The queue stores messages in memory up to a certain number of events and then store them on disk.
+This image uses two environment variables to customize the container. These variables are used to define a queue for incoming logs in case there is an temporaly issue in transmitting events to Sekoia.io. The queue stores messages in memory up to a certain number of events and then store them on disk. This holds for every source: a TCP or TLS source is not slowed down while the queue can still store on disk, only once the queue and its `DISK_SPACE` are full.
 
 ```yaml
 environment:
@@ -359,6 +359,12 @@ The unit tests run the configuration generator on the host, with its files in a 
 
 ```bash
 uv run pytest tests/unit --cov -n 0
+```
+
+The options are defined in [forwarder.yaml](forwarder.yaml), which generates `image/sekoia_concentrator/spec.py` and `docs/configuration.md`. After a change, regenerate them; the unit tests fail while they are stale:
+
+```bash
+uv run python scripts/generate_spec.py
 ```
 
 The code is checked with ruff, mypy and ty, as in CI:

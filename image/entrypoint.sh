@@ -16,8 +16,9 @@ fi
 python3 -m sekoia_concentrator
 ret=$?
 if [ $ret -ne 0 ]; then
-    # If the the YAML is not as expected
-    echo -e "\n\nError in the file intakes.yaml. Verify is as expected and rerun the container."
+    # The generator printed one ERROR line per configuration problem
+    echo -e "\nThe Forwarder could not generate its rsyslog configuration: see the errors above."
+    echo "Configuration reference: https://github.com/SEKOIA-IO/sekoiaio-docker-concentrator/blob/main/docs/configuration.md"
     exit 1
 fi
 

@@ -6,6 +6,8 @@ readme = "README.md"
 requires-python = ">=3.15,<3.16"
 dependencies = [
     "jinja2>=3.1.6,<4",
+    "pydantic>=2.14.4,<3",
+    "pydantic-settings>=2.16.4,<3",
     "pyyaml>=6.0.5,<7",
 ]
 
@@ -38,8 +40,8 @@ addopts = "-ra -n 8 --dist loadfile"
 testpaths = ["tests"]
 
 [tool.coverage.run]
-# Measured by the unit tests (tests/unit), which run the generator on the host
-source = ["sekoia_concentrator"]
+# Measured by the unit tests (tests/unit), which run the generator and scripts on the host
+source = ["sekoia_concentrator", "scripts"]
 branch = true
 
 [tool.coverage.report]
