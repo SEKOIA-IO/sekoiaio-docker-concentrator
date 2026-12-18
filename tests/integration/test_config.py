@@ -48,6 +48,8 @@ def test_generated_configuration(image, certs, tmp_path):
     assert config.count('type="omrelp"') == 1
     assert 'target="relp.intake.sekoia.io"' in config
     assert config.count('StreamDriverPermittedPeers="intake.sekoia.io"') == 4  # 3 intakes + monitoring
+    # A syslog output whose intake stops reading is aborted after 60 s (RELP has no such option)
+    assert config.count('tcp_user_timeout="60000"') == 4
     assert 'StreamDriver.Name="gtls"' in config  # TLS input
 
 

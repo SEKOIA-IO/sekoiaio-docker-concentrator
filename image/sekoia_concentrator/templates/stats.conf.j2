@@ -6,6 +6,7 @@ action(
     protocol="tcp"
     target="{{ endpoint }}"
     port="10514"
+    tcp_user_timeout="60000"
     TCP_Framing="octet-counted"
     StreamDriver="gtls"
     StreamDriverMode="1"
