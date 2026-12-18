@@ -107,7 +107,7 @@ When debug is set to true, the raw event received and the output message will be
 To ease the deployment, a `docker-compose.yml` file is suggested and a template is given.
 
 #### Environment variables
-This image uses two environment variables to customize the container. These variables are used to define a queue for incoming logs in case there is an temporaly issue in transmitting events to Sekoia.io. The queue stores messages in memory up to a certain number of events and then store them on disk.
+This image uses two environment variables to customize the container. These variables are used to define a queue for incoming logs in case there is an temporaly issue in transmitting events to Sekoia.io. The queue stores messages in memory up to a certain number of events and then store them on disk. This holds for every source: a TCP or TLS source is not slowed down while the queue can still store on disk, only once the queue and its `DISK_SPACE` are full.
 
 ```yaml
 environment:
