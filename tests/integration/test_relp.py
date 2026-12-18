@@ -122,14 +122,19 @@ def test_relp_batches_leave_room_for_the_queue_to_spool_to_disk(image, tmp_path)
     assert 'queue.dequeueBatchSize="1"' in rulesets["ruleset-tiny"]
 
 
-def test_relp_backlog_larger_than_the_memory_queue_survives_an_intake_outage(lab):
-    """During an outage the queue spills to disk once its memory part is full: nothing is lost."""
+@pytest.mark.parametrize("protocol", ["udp", "tcp"])
+def test_relp_backlog_larger_than_the_memory_queue_survives_an_intake_outage(lab, protocol):
+    """During an outage the queue spills to disk once its memory part is full: nothing is lost.
+
+    A TCP source is not held back meanwhile: rsyslog slows it down to one message per second from
+    queue.lightDelayMark (70% by default), below the 90% at which the queue starts using the disk.
+    """
     lab.start_relp_intake()
     lab.start_forwarder(
         [
             {
                 "name": "source",
-                "protocol": "udp",
+                "protocol": protocol,
                 "port": 20516,
                 "intake_key": intake_key(5),
                 "relp_output": True,
@@ -137,7 +142,7 @@ def test_relp_backlog_larger_than_the_memory_queue_survives_an_intake_outage(lab
             }
         ]
     )
-    lab.send("udp", [20516], count=1, tag="before-outage")
+    lab.send(protocol, [20516], count=1, tag="before-outage")
     wait_for(
         lambda: any("before-outage" in frame for frame in lab.relp_frames()),
         60,
@@ -145,8 +150,8 @@ def test_relp_backlog_larger_than_the_memory_queue_survives_an_intake_outage(lab
     )
 
     lab.stop_relp_intake()
-    # A steady UDP stream, as from a firewall: 6000 messages in 30 seconds, three times the memory queue.
-    # UDP cannot be slowed down: what the queue does not take is lost (a TCP sender would be held back instead)
+    # A steady stream, as from a firewall: 6000 messages in 30 seconds, three times the memory queue.
+    # UDP cannot be slowed down: what the queue does not take is lost.
     sender = lab._run(
         "sender",
         "-e",
@@ -158,7 +163,7 @@ def test_relp_backlog_larger_than_the_memory_queue_survives_an_intake_outage(lab
         lab.image,
         "/helpers/sender.py",
         lab.forwarder,
-        "udp",
+        protocol,
         "20516",
         "6000",
         "during-outage",
@@ -167,6 +172,13 @@ def test_relp_backlog_larger_than_the_memory_queue_survives_an_intake_outage(lab
         lambda: docker("inspect", "-f", "{{.State.Running}}", sender).stdout.strip() == "false",
         60,
         message="the sender to finish",
+    )
+    # A TCP source held back at 70% of the queue would keep it below the 90% where the disk is used
+    spooled = "ls /var/spool/rsyslog | grep -c '^sekoia_source_queue'"
+    wait_for(
+        lambda: docker("exec", lab.forwarder, "sh", "-c", spooled, check=False).stdout.strip() not in ("", "0"),
+        30,
+        message="the queue to spill to disk",
     )
     lab.restart_relp_intake()
 
