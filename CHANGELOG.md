@@ -4,7 +4,8 @@ All notable changes with sekoiaio concentrator will be documented in this file.
 
 ## [2.7.16]
 
-- Fix forwarding from TCP and TLS sources stopping for as long as the intake does not take the messages of one connection. rsyslog slows TCP sources down to one message per second once a queue is 70% full (`queue.lightDelayMark`), but only starts storing on disk at 90%: with a TCP source the queue stayed at 70%, never reached the disk, and nothing was forwarded until the intake read again or the container was restarted, without any error in the logs. The intake queues no longer slow their sources down at 70% (`queue.lightDelayMark="0"`): they fill up, spill to disk, and the disk part is forwarded over a new connection. A TCP source is now slowed down only once the queue and its `DISK_SPACE` are full.
+- Fix forwarding from TCP and TLS sources stopping for as long as the intake does not take the messages of one connection. rsyslog slows TCP sources down to one message per second once a queue is 70% full (`queue.lightDelayMark`), but only starts storing on disk at 90%: with a TCP source the queue stayed at 70%, never reached the disk, and nothing was forwarded until the intake read again or the container was restarted, without any error in the logs. The intake queues no longer slow their sources down at 70% (`queue.lightDelayMark="0"`): they fill up, spill to disk, and the disk part is forwarded over a new connection. Once the queue and its `DISK_SPACE` are both full, a TCP source is slowed down and loses messages: rsyslog waits 2 seconds for room (`queue.timeoutEnqueue`), then drops the message without logging it. Before, a TCP source was held back at 70% and lost nothing.
+- **Check your disk size before upgrading if you have TCP or TLS intakes**: during an outage each of them can now fill its whole `DISK_SPACE`, which it rarely touched before. With 3 intakes and `DISK_SPACE=180g`, that is up to 540 GB in `/var/spool/rsyslog`.
 
 ## [2.7.15]
 

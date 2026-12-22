@@ -107,7 +107,7 @@ When debug is set to true, the raw event received and the output message will be
 To ease the deployment, a `docker-compose.yml` file is suggested and a template is given.
 
 #### Environment variables
-This image uses two environment variables to customize the container. These variables are used to define a queue for incoming logs in case there is an temporaly issue in transmitting events to Sekoia.io. The queue stores messages in memory up to a certain number of events and then store them on disk. This holds for every source: a TCP or TLS source is not slowed down while the queue can still store on disk, only once the queue and its `DISK_SPACE` are full.
+This image uses two environment variables to customize the container. These variables are used to define a queue for incoming logs in case there is an temporaly issue in transmitting events to Sekoia.io. The queue stores messages in memory up to a certain number of events and then store them on disk. This holds for every source, TCP and TLS included. Once a queue and its `DISK_SPACE` are both full, new messages are dropped without a log line; a TCP or TLS source is also slowed down.
 
 ```yaml
 environment:
@@ -116,7 +116,7 @@ environment:
     - REGION=FRA1
 ```
 * `MEMORY_MESSAGES=2000000` means queues are allowed to store up to 2,000,000 messages in memory. If we consider a message size is 1.2KB, then you will use 2,4GB of RAM memory (2000000 * 1.2KB = 2.4GB). Note that this value is distributed among the configured intakes. For example, if 10 intakes are configured, each queue will have a retention capacity of 200,000 messages.
-* `DISK_SPACE=180g` means each intake queue is allowed to store up to 180 gigabytes of messages on disk. Unlike `MEMORY_MESSAGES`, this value is not divided among intakes: it applies to **each** configured intake, so the total disk usage can reach the number of intakes multiplied by `DISK_SPACE`. Make sure the disk holding `/var/spool/rsyslog` is sized accordingly.
+* `DISK_SPACE=180g` means each intake queue is allowed to store up to 180 gigabytes of messages on disk. Unlike `MEMORY_MESSAGES`, this value is not divided among intakes: it applies to **each** configured intake, so the total disk usage can reach the number of intakes multiplied by `DISK_SPACE`. Make sure the disk holding `/var/spool/rsyslog` is sized accordingly: 3 intakes with `DISK_SPACE=180g` can use up to 540 GB during an outage. On a smaller disk, divide the space available by the number of intakes.
 * `REGION=FRA1` is the region where to send the logs. Currently many options are available: `FRA1`, `FRA2`, `MCO1`, `USA1`, `UAE1`, `SGP1` or `OTHER` combined with the `ENDPOINT` variable to define a custom destination
 
 An empty variable (`DISK_SPACE=`) takes its default: `MEMORY_MESSAGES=100000`, `DISK_SPACE=32g`, `REGION=FRA1`. A `MEMORY_MESSAGES` that is not a whole number above 0 stops the container with an `ERROR: environment variable ...` line. A `RELP_OUTPUT` that is not a boolean, such as `enabled`, turns RELP on with a `WARNING: environment variable ...` line; version 3.0 will refuse it.
