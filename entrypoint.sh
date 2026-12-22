@@ -11,8 +11,8 @@ echo ""
 python3 generate_config.py
 ret=$?
 if [ $ret -ne 0 ]; then
-    # If the the YAML is not as expected
-    echo -e "\n\nError in the file intakes.yaml. Verify is as expected and rerun the container."
+    # The ERROR lines above name the environment variable or the intake at fault
+    echo -e "\n\nInvalid configuration: fix the errors above in the environment variables or intakes.yaml, and rerun the container."
     exit 1
 fi
 

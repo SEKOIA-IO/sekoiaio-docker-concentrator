@@ -2,9 +2,52 @@
 
 import os
 import re
+import sys
+from typing import Any
 
 import yaml
 from jinja2 import Environment, FileSystemLoader
+from pydantic import Field, ValidationError, ValidatorFunctionWrapHandler, field_validator
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+
+class Settings(BaseSettings):
+    """Environment variables of the container. An empty variable counts as unset: the defaults are the ENV of the image."""
+
+    model_config = SettingsConfigDict(env_ignore_empty=True)
+
+    region: str = "FRA1"
+    endpoint: str | None = None
+    # A string such as "false" or "0" must not turn RELP on: pydantic parses booleans
+    relp_output: bool = False
+    memory_messages: int = Field(default=100000, ge=1)
+    disk_space: str = "32g"
+
+    @field_validator("relp_output", mode="wrap")
+    @classmethod
+    def keep_relp_on_for_other_words(cls, value: Any, parse: ValidatorFunctionWrapHandler) -> bool:
+        """Until 2.7.13 any non-empty value turned RELP on: 2.7.x keeps that for non-booleans, 3.0 rejects them."""
+        try:
+            return parse(value)
+        except ValidationError:
+            print(f"WARNING: environment variable RELP_OUTPUT: {value!r} is not a boolean, RELP stays on. "
+                  "Set it to true or false: version 3.0 will refuse this value.")
+            return True
+
+
+def load_settings() -> Settings:
+    try:
+        return Settings()
+    except ValidationError as error:
+        for detail in error.errors():
+            name = str(detail["loc"][0]).upper()
+            print(f"ERROR: environment variable {name}: {detail['msg']}")
+        sys.exit(1)
+
+
+settings = load_settings()
+# The templates read DISK_SPACE from env: give them the validated value, with its default
+template_env = {**os.environ, "DISK_SPACE": settings.disk_space}
 
 
 def is_intake_key(intake_key: str) -> re.Match[str] | None:
@@ -16,9 +59,9 @@ def activate_monitoring(item: dict[str, str]) -> None:
     to_print.append("Forwarder monitoring is active")
     to_print.append("Intake key: " + str(item["intake_key"]))
     to_print.append("Queue size: " + str(item["queue_size"]) if "queue_size" in item else "Queue size: " + str(item["default_queue_size"]))
-    to_print.append("Disk space: " + str(os.getenv("DISK_SPACE", "32g")))
+    to_print.append("Disk space: " + settings.disk_space)
     to_print.append("")
-    config = template_stats.render(item, env=os.environ)
+    config = template_stats.render(item, env=template_env)
     filename = f"/etc/rsyslog.d/stats_{item['name']}.conf"
     with open(filename, "w") as f:
         f.write(config)
@@ -26,7 +69,7 @@ def activate_monitoring(item: dict[str, str]) -> None:
 # Generate main rsyslog config file
 filename = "/etc/rsyslog.conf"
 with open(filename, "w") as f:
-        f.write(Environment(loader=FileSystemLoader(".")).get_template("rsyslog.conf").render(env=os.environ))
+        f.write(Environment(loader=FileSystemLoader(".")).get_template("rsyslog.conf").render(env=template_env))
 
 # Open input config file
 with open("intakes.yaml", "r") as fyaml:
@@ -40,26 +83,26 @@ template_stats = Environment(loader=FileSystemLoader(".")).get_template(
 )
 
 # Identify the region
-region = os.getenv("REGION")
+region = settings.region
 if region:
     region = region.lower()
 
 if region in ["fra2", "mco1", "uae1", "usa1", "sgp1"]:
     endpoint = f"intake.{region}.sekoia.io"
 elif region == "other":
-    endpoint = os.getenv("ENDPOINT")
+    endpoint = settings.endpoint
 else:
     endpoint = "intake.sekoia.io"
 
 i = 1
 to_print = []
-to_print.append("Region: " + str(os.getenv("REGION")))
+to_print.append("Region: " + str(settings.region))
 to_print.append("Endpoint: " + str(endpoint))
 to_print.append("")
 to_print.append("These Intakes have been set up")
 to_print.append("-----------------------------")
 
-default_relp_output = bool(os.getenv("RELP_OUTPUT"))
+default_relp_output = settings.relp_output
 
 # Generate one file per intake
 for item in data.get("intakes", []):
@@ -69,7 +112,7 @@ for item in data.get("intakes", []):
         )
         exit(1)
 
-    item["default_queue_size"] = round(int(os.getenv("MEMORY_MESSAGES", 100000)) / len(data.get("intakes")))
+    item["default_queue_size"] = round(settings.memory_messages / len(data.get("intakes")))
     item["endpoint"] = endpoint
 
     name_origin = item["name"]
@@ -100,7 +143,7 @@ for item in data.get("intakes", []):
     to_print.append("Port: " + str(item["port"]))
     to_print.append("Intake key: " + str(item["intake_key"]))
     to_print.append("Queue size: " + str(item["queue_size"]) if "queue_size" in item else "Queue size: " + str(item["default_queue_size"]))
-    to_print.append("Disk space: " + str(os.getenv("DISK_SPACE", "32g")))
+    to_print.append("Disk space: " + settings.disk_space)
     if item["relp_output"]:
         to_print.append(f"Output: RELP over TLS, window {item['relp_window_size']}, up to {item['relp_sessions']} sessions")
     else:
@@ -108,9 +151,9 @@ for item in data.get("intakes", []):
     to_print.append("")
 
     if item["protocol"].lower() == "tls":
-        config = template_tls.render(item, env=os.environ)
+        config = template_tls.render(item, env=template_env)
     else:
-        config = template.render(item, env=os.environ)
+        config = template.render(item, env=template_env)
     filename = f"/etc/rsyslog.d/{i}_{item['name']}.conf"
     with open(filename, "w") as f:
         f.write(config)
