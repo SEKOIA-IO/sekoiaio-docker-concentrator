@@ -44,6 +44,8 @@ def test_generated_configuration(image, certs, tmp_path):
     assert re.search(r'load="imtcp"\s+KeepAlive="on"', config)
     # Every intake queue and the monitoring queue are capped on disk
     assert config.count('queue.maxDiskSpace="5g"') == 6  # main queue + 5 rulesets
+    # TCP sources are not slowed down at 70% of the queue, so that it reaches the disk (90%)
+    assert config.count('queue.lightDelayMark="0"') == 4  # the intakes, not the monitoring queue
     # MEMORY_MESSAGES is split among the intakes
     assert config.count('queue.size="1000"') == 5
     # Outputs: RELP for the intake that asks for it, TCP+TLS for the others
