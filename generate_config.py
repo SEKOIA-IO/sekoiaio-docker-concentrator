@@ -3,10 +3,11 @@
 import os
 import re
 import sys
+from typing import Any
 
 import yaml
 from jinja2 import Environment, FileSystemLoader
-from pydantic import Field, ValidationError
+from pydantic import Field, ValidationError, ValidatorFunctionWrapHandler, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -21,6 +22,17 @@ class Settings(BaseSettings):
     relp_output: bool = False
     memory_messages: int = Field(default=100000, ge=1)
     disk_space: str = "32g"
+
+    @field_validator("relp_output", mode="wrap")
+    @classmethod
+    def keep_relp_on_for_other_words(cls, value: Any, parse: ValidatorFunctionWrapHandler) -> bool:
+        """Until 2.7.13 any non-empty value turned RELP on: 2.7.x keeps that for non-booleans, 3.0 rejects them."""
+        try:
+            return parse(value)
+        except ValidationError:
+            print(f"WARNING: environment variable RELP_OUTPUT: {value!r} is not a boolean, RELP stays on. "
+                  "Set it to true or false: version 3.0 will refuse this value.")
+            return True
 
 
 def load_settings() -> Settings:
