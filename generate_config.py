@@ -114,6 +114,8 @@ for item in data.get("intakes", []):
 
     item["default_queue_size"] = round(settings.memory_messages / len(data.get("intakes")))
     item["endpoint"] = endpoint
+    # Every region serves RELP on its intake host, port 11514; in FRA1 its certificate is for relp.intake.sekoia.io
+    item["relp_endpoint"] = "relp.intake.sekoia.io" if endpoint == "intake.sekoia.io" else endpoint
 
     name_origin = item["name"]
     item["name"] = item["name"].replace(" ", "_").lower()
