@@ -128,10 +128,19 @@ def test_relp_output_of_an_intake_overrides_the_env(image, tmp_path, env_value, 
     assert ('type="omrelp"' in result.stdout) is intake_value
 
 
+def test_relp_output_env_that_is_not_a_boolean_keeps_relp_on_with_a_warning(image, tmp_path):
+    command = "python3 generate_config.py && cat /etc/rsyslog.d/*.conf"
+
+    result = render_config(image, tmp_path, [TCP_INTAKE], {"RELP_OUTPUT": "enabled"}, command=command)
+
+    assert result.returncode == 0, result.stdout + result.stderr
+    assert "WARNING: environment variable RELP_OUTPUT: 'enabled' is not a boolean" in result.stdout
+    assert 'type="omrelp"' in result.stdout
+
+
 @pytest.mark.parametrize(
     ("env", "error"),
     [
-        ({"RELP_OUTPUT": "enabled"}, "ERROR: environment variable RELP_OUTPUT: Input should be a valid boolean"),
         ({"MEMORY_MESSAGES": "lots"}, "ERROR: environment variable MEMORY_MESSAGES: Input should be a valid integer"),
         ({"MEMORY_MESSAGES": "0"}, "ERROR: environment variable MEMORY_MESSAGES: Input should be greater than or equal to 1"),
     ],
@@ -145,13 +154,13 @@ def test_invalid_environment_stops_the_container(image, tmp_path, env, error):
     assert "rsyslog started" not in result.stdout
 
 
-def test_every_invalid_variable_is_reported(image, tmp_path):
+def test_relp_output_warning_and_memory_messages_error_are_both_reported(image, tmp_path):
     env = {"RELP_OUTPUT": "enabled", "MEMORY_MESSAGES": "lots"}
 
     result = render_config(image, tmp_path, [TCP_INTAKE], env, command="python3 generate_config.py")
 
     assert result.returncode == 1
-    assert "ERROR: environment variable RELP_OUTPUT:" in result.stdout
+    assert "WARNING: environment variable RELP_OUTPUT:" in result.stdout
     assert "ERROR: environment variable MEMORY_MESSAGES:" in result.stdout
 
 
