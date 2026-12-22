@@ -119,7 +119,7 @@ environment:
 * `DISK_SPACE=180g` means each intake queue is allowed to store up to 180 gigabytes of messages on disk. Unlike `MEMORY_MESSAGES`, this value is not divided among intakes: it applies to **each** configured intake, so the total disk usage can reach the number of intakes multiplied by `DISK_SPACE`. Make sure the disk holding `/var/spool/rsyslog` is sized accordingly.
 * `REGION=FRA1` is the region where to send the logs. Currently many options are available: `FRA1`, `FRA2`, `MCO1`, `USA1`, `UAE1`, `SGP1` or `OTHER` combined with the `ENDPOINT` variable to define a custom destination
 
-An empty variable (`DISK_SPACE=`) takes its default: `MEMORY_MESSAGES=100000`, `DISK_SPACE=32g`, `REGION=FRA1`. An invalid value, such as a `MEMORY_MESSAGES` that is not a whole number above 0 or a `RELP_OUTPUT` that is not a boolean, stops the container with an `ERROR: environment variable ...` line.
+An empty variable (`DISK_SPACE=`) takes its default: `MEMORY_MESSAGES=100000`, `DISK_SPACE=32g`, `REGION=FRA1`. A `MEMORY_MESSAGES` that is not a whole number above 0 stops the container with an `ERROR: environment variable ...` line. A `RELP_OUTPUT` that is not a boolean, such as `enabled`, turns RELP on with a `WARNING: environment variable ...` line; version 3.0 will refuse it.
 
 [Here](#prerequisites) you will find recommendations to set these variables based on the number of assets. You can also define your own values, which should be chosen according to your virtual machine's template.
 

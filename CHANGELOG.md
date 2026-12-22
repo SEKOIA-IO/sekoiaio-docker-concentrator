@@ -9,7 +9,9 @@ All notable changes with sekoiaio concentrator will be documented in this file.
 ## [2.7.14]
 
 - Fix `RELP_OUTPUT=false` turning RELP on: any non-empty value did, including `false`, `0` and `no`. Outside FRA1, where the RELP output targets `relp.intake.<region>.sekoia.io`, a name that does not exist, nothing was sent. The environment variables are now read with pydantic-settings: `RELP_OUTPUT` takes a boolean, such as `true`, `false`, `1`, `0`, `yes`, `no`, `on` or `off`, in any case. An empty variable counts as unset, for every variable: `RELP_OUTPUT=` means `false`, and `MEMORY_MESSAGES=` means 100000 instead of ending in a traceback. `relp_output` in `intakes.yaml` still overrides it for its intake.
-- An invalid `RELP_OUTPUT` (such as `enabled`) or `MEMORY_MESSAGES` (not a number, or below 1) now stops the container with an `ERROR: environment variable …` line. `RELP_OUTPUT=enabled` used to turn RELP on, and an invalid `MEMORY_MESSAGES` ended in a traceback.
+- **Check your egress firewall if you set `RELP_OUTPUT=false` (or `0`, `no`, `off`) in FRA1**: events were sent over RELP to `relp.intake.sekoia.io:11514`, and now go over syslog TLS to `intake.sekoia.io:10514`. To stay on RELP, set `RELP_OUTPUT=true`.
+- A `RELP_OUTPUT` that is not a boolean (such as `enabled`) still turns RELP on, and now prints a `WARNING: environment variable …` line. Version 3.0 will refuse it: use `true` or `false`.
+- An invalid `MEMORY_MESSAGES` now stops the container with an `ERROR: environment variable …` line: a value that is not a whole number ended in a traceback, and one below 1 was accepted.
 - An empty `DISK_SPACE` (`DISK_SPACE=` in the compose file) now means the default 32g: it rendered an empty `queue.maxDiskSpace`.
 
 ## [2.7.13]
